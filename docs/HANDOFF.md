@@ -62,3 +62,11 @@
 
 - 實機待測：iPhone Safari / Android Chrome 主畫面安裝、實機 A4 列印 PDF 版面。
 - 轉正前須補：依 `PERSONA-QA.md` 執行 5 角色黑盒假人驗貨並補齊全 18 語系 UI（目前為 `v001 · Beta` 雙語 `sv`/`en` 豁免）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T15:25:06.054Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/se-bolan-amortering（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/se-bolan-amortering/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs se-bolan-amortering --sync --queue` 投遞至 `webApps` 待合批收錄。
