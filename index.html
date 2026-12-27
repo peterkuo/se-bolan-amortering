@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="SE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="se-bolan-amortering — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Sweden mortgage amortization calculator (Amorteringskrav: 1% >50% LTV, 2% >70% LTV, +1% >4.5x income) with 30%/21% interest tax relief (Ränteavdrag). 100% local & offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="se-bolan-amortering">
-  <meta property="og:description" content="se-bolan-amortering — a simple offline counter for phones, tablets and desktops.">
-  <title>se-bolan-amortering</title>
+  <meta property="og:title" content="SE Amorteringskrav Calc">
+  <meta property="og:description" content="Calculate Swedish Finansinspektionen mortgage amortization (1%/2%/+1%) and 30%/21% Skatteverket interest deduction offline.">
+  <title>SE Amorteringskrav Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,29 +25,300 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">se-bolan-amortering</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+    <p data-text="fatalMessage">An unexpected error occurred. Your numbers stay local.</p>
+    <button id="fatalRecoverBtn" type="button" data-text="fatalRecover">Reset saved settings</button>
+  </div>
+
+  <main data-region="SE">
+    <header class="app-header">
+      <div class="brand">
+        <strong data-text="appTitle">SE Amorteringskrav Calc</strong>
+        <span class="region-pill" dir="ltr">SE</span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="law-review-banner" role="status" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      </svg>
+      <span data-text="lawReviewWarn">Regulatory review date has passed — verify the latest Finansinspektionen and Skatteverket notices. Calculator remains open for reference.</span>
+    </div>
+
+    <div class="print-head">
+      <h1 data-text="printTitle">Swedish Mortgage Calculation — Amortization &amp; Tax Relief</h1>
+      <p id="printMeta" dir="ltr"></p>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">1. Loan &amp; Rules</button>
+      <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">2. Breakdown &amp; Plan</button>
+    </nav>
+
+    <div class="mobile-kpi-strip" aria-live="polite">
+      <div class="strip-cell">
+        <span class="strip-label" data-text="stripAmortLabel">Amortization</span>
+        <strong id="stripAmort" class="tabular" dir="ltr">3% · 7,000 kr</strong>
+      </div>
+      <div class="strip-cell">
+        <span class="strip-label" data-text="stripNetLabel">Net cost / mo</span>
+        <strong id="stripNet" class="tabular" dir="ltr">12,717 kr</strong>
+      </div>
+      <span id="stripBadge" class="status-pill is-warn tabular" dir="ltr">80.0% · 4.67×</span>
+    </div>
+
+    <div class="workspace">
+      <section id="panelInputs" class="panel left-col is-active" aria-labelledby="tabInputs">
+        <div class="card input-card">
+          <div class="card-top-row">
+            <p class="region-note" data-text="regionNote">Sweden only · Finansinspektionen &amp; Skatteverket</p>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="clear">Reset</button>
+          </div>
+
+          <div class="preset-bar" role="group" aria-labelledby="presetsLabel">
+            <span id="presetsLabel" class="sr-only" data-text="presetsLabel">Presets</span>
+            <button id="presetBrfBtn" type="button" class="preset-chip" data-text="presetBrf">BRF 80% · &gt;4.5×</button>
+            <button id="presetVillaBtn" type="button" class="preset-chip" data-text="presetVilla">House 65%</button>
+            <button id="presetLowBtn" type="button" class="preset-chip" data-text="presetLow">Under 50%</button>
+          </div>
+
+          <div class="fields-grid">
+            <label class="field">
+              <span class="field-label" data-text="labelProperty">Property value (SEK)</span>
+              <div class="input-box">
+                <input id="propertyInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                <span class="unit">kr</span>
+              </div>
+              <small id="propertyHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-text="labelLoan">Mortgage loan (SEK)</span>
+              <div class="input-box">
+                <input id="loanInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                <span class="unit">kr</span>
+              </div>
+              <small id="loanHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-text="labelIncome">Gross annual income (SEK/yr)</span>
+              <div class="input-box">
+                <input id="incomeInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                <span class="unit" data-text="unitIncome">kr/yr</span>
+              </div>
+              <small id="incomeHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-text="labelRate">Mortgage interest rate (%)</span>
+              <div class="input-box">
+                <input id="rateInput" type="text" inputmode="decimal" autocomplete="off" size="1" dir="ltr">
+                <span class="unit">%</span>
+              </div>
+              <small id="rateHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+          </div>
+
+          <details id="exceptionsDetails" class="exceptions-box">
+            <summary data-text="exceptionsSummary">Exemptions, household &amp; start month</summary>
+            <div class="exceptions-body">
+              <div class="borrowers-block">
+                <span class="field-label" data-text="borrowersLabel">Borrowers (interest deduction cap)</span>
+                <div class="seg-group" role="group" aria-labelledby="borrowersGroupLabel">
+                  <span id="borrowersGroupLabel" class="sr-only" data-text="borrowersLabel">Borrowers</span>
+                  <button id="borrower1Btn" type="button" class="seg-btn is-selected" data-text="borrower1">1 borrower (100k)</button>
+                  <button id="borrower2Btn" type="button" class="seg-btn" data-text="borrower2">2 borrowers (200k)</button>
+                </div>
+              </div>
+
+              <label class="check-row">
+                <input id="nyproduktionCheck" type="checkbox">
+                <span data-text="nyproduktionLabel">New build (5-yr amortization exemption, FFFS 2016:16 11 §)</span>
+              </label>
+
+              <div class="fields-grid">
+                <label class="field">
+                  <span class="field-label" data-text="labelExtraAmort">Extra amortization (SEK/mo)</span>
+                  <div class="input-box">
+                    <input id="extraAmortInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                    <span class="unit">kr</span>
+                  </div>
+                </label>
+                <label class="field">
+                  <span class="field-label" data-text="labelStartMonth">Start month (projection)</span>
+                  <div class="input-box">
+                    <input id="startMonthInput" type="month" size="1" dir="ltr">
+                  </div>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="mobile-quick-actions">
+            <button id="mobileShareBtn" type="button" class="btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
+              </svg>
+              <span data-text="share">Share scenario</span>
+            </button>
+            <button id="mobileToResultsBtn" type="button" class="btn-secondary" data-text="tabResults">2. Breakdown &amp; Plan</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelResults" class="panel right-col" aria-labelledby="tabResults">
+        <div class="card verdict-card">
+          <div class="verdict-top">
+            <span class="eyebrow" data-text="verdictEyebrow">MONTHLY REQUIREMENT &amp; COST</span>
+            <span id="capWarningPill" class="cap-pill" hidden></span>
+          </div>
+
+          <div class="verdict-hero">
+            <div class="hero-metric">
+              <span class="hero-sub" data-text="verdictRateLabel">Mandatory amortization</span>
+              <strong id="heroAmortRate" class="hero-val tabular" dir="ltr">3% / yr</strong>
+              <small id="heroRateFormula" class="hero-formula tabular" dir="ltr"></small>
+            </div>
+            <div class="hero-metric hero-metric-right">
+              <span class="hero-sub" data-text="verdictNetLabel">Net monthly cost</span>
+              <strong id="heroNetMonthly" class="hero-val tabular" dir="ltr">12,717 kr</strong>
+              <small id="heroGrossTax" class="hero-formula tabular" dir="ltr"></small>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
+              </svg>
+              <span data-text="share">Share scenario</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              <span data-text="printBtn">Print A4</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card meters-card">
+          <h2 class="card-title" data-text="metersTitle">Thresholds (FFFS 2016:16 &amp; 2018:3)</h2>
+          <div class="meter-block">
+            <div class="meter-head">
+              <span data-text="ltvLabel">Loan-to-Value (LTV)</span>
+              <strong id="ltvReading" class="tabular" dir="ltr">80.0% · +2%</strong>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div id="ltvFill" class="meter-fill"></div>
+              <span class="tick" style="left:50%"></span>
+              <span class="tick" style="left:70%"></span>
+              <span class="tick tick-cap" style="left:85%"></span>
+            </div>
+            <div class="meter-scale tabular" dir="ltr">
+              <span>0%</span>
+              <span style="left:50%">50%</span>
+              <span style="left:70%">70%</span>
+              <span style="left:85%">85%</span>
+            </div>
+          </div>
+
+          <div class="meter-block">
+            <div class="meter-head">
+              <span data-text="dtiLabel">Debt-to-Income (DTI)</span>
+              <strong id="dtiReading" class="tabular" dir="ltr">4.67× · +1%</strong>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div id="dtiFill" class="meter-fill"></div>
+              <span class="tick tick-cap" style="left:75%"></span>
+            </div>
+            <div class="meter-scale tabular" dir="ltr">
+              <span>0×</span>
+              <span style="left:75%">4.5× (+1%)</span>
+              <span>6×</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 class="card-title" data-text="breakdownTitle">Monthly &amp; annual breakdown</h2>
+          <table class="flow-table tabular">
+            <thead>
+              <tr>
+                <th data-text="colItem">Item</th>
+                <th class="num" data-text="colMonthly">Monthly</th>
+                <th class="num" data-text="colAnnual">Annual</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-text="rowMandatoryAmort">Mandatory amortization</td>
+                <td id="mMandatory" class="num" dir="ltr"></td>
+                <td id="aMandatory" class="num" dir="ltr"></td>
+              </tr>
+              <tr id="extraRow" hidden>
+                <td data-text="rowExtraAmort">Extra amortization</td>
+                <td id="mExtra" class="num" dir="ltr"></td>
+                <td id="aExtra" class="num" dir="ltr"></td>
+              </tr>
+              <tr>
+                <td data-text="rowGrossInterest">Gross interest</td>
+                <td id="mInterest" class="num" dir="ltr"></td>
+                <td id="aInterest" class="num" dir="ltr"></td>
+              </tr>
+              <tr class="tax-row">
+                <td data-text="rowTaxDeduction">Interest tax relief (30% / 21%)</td>
+                <td id="mTax" class="num" dir="ltr"></td>
+                <td id="aTax" class="num" dir="ltr"></td>
+              </tr>
+              <tr class="total-row">
+                <th data-text="rowNetTotal">Total net outflow</th>
+                <td id="mNet" class="num" dir="ltr"></td>
+                <td id="aNet" class="num" dir="ltr"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="milestones-wrap">
+            <h3 class="sub-title" data-text="milestonesTitle">Milestones &amp; 5-year outlook</h3>
+            <dl class="ms-grid tabular">
+              <div><dt data-text="ms70Label">Reaches 70% LTV (1%)</dt><dd id="ms70Val" dir="ltr"></dd></div>
+              <div><dt data-text="ms50Label">Reaches 50% LTV (0%)</dt><dd id="ms50Val" dir="ltr"></dd></div>
+              <div><dt data-text="ms5yrLabel">5-year revaluation</dt><dd id="ms5yrVal" dir="ltr"></dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <p class="disclaimer" data-text="disclaimer">For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) &amp; Skatteverket.</p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <div class="guide-body">
+      <h3 data-text="guideTitle">Swedish Amortization Rules &amp; Tax Relief</h3>
+      <p data-text="guideP1"></p>
+      <p data-text="guideP2"></p>
+      <p data-text="guideP3"></p>
+      <p class="guide-auth" data-text="guideAuthority"></p>
+      <p class="disclaimer" data-text="disclaimer"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -77,6 +349,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

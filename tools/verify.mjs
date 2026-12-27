@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,19 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A) SE region-locked UI supports sv and en with safe fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'sv']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['sv-SE']), 'sv');
+  assert.equal(detectLanguage(['sv-FI']), 'sv');
+  assert.equal(detectLanguage(['pl-PL', 'sv-SE']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'sv-SE'), 'sv');
+  assert.equal(detectLanguage([], 'fr-CA'), 'en');
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +110,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -200,13 +201,76 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names (all 18 languages)', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.equal(Object.keys(names).length, 18);
+  validateDirectoryNames(names, 'se-bolan-amortering');
+});
+
+test('LAW_META, data-region, Date.UTC helpers and Swedish amortization math', () => {
+  const html = read('index.html');
+  assert.match(html, /data-region="SE"/);
+  assert.equal(calc.LAW_META.region, 'SE');
+  assert.ok(calc.LAW_META.taxYear && calc.LAW_META.effectiveFrom && calc.LAW_META.reviewDue);
+  assert.ok(calc.LAW_META.authority && calc.LAW_META.officialUrl);
+  assert.equal(calc.isLawReviewOverdue(calc.LAW_META, new Date(Date.UTC(2026, 11, 27))), false);
+  assert.equal(calc.isLawReviewOverdue(calc.LAW_META, new Date(Date.UTC(2027, 0, 2))), true);
+  assert.equal(calc.addUtcMonths('2026-12', 1), '2027-01');
+  assert.equal(calc.addUtcMonths('2026-02', 60), '2031-02');
+
+  // Locale-safe integer parsing (English thousands commas, Swedish spaces, European dots)
+  assert.equal(calc.parseSekToOre('3,500,000'), 350000000);
+  assert.equal(calc.parseSekToOre('4,500,000'), 450000000);
+  assert.equal(calc.parseSekToOre('500,000'), 50000000);
+  assert.equal(calc.parseSekToOre('3 500 000'), 350000000);
+  assert.equal(calc.parseSekToOre('3.500.000'), 350000000);
+  assert.equal(calc.parseSekToOre('125,50'), 12550);
+  assert.equal(calc.parseSekToOre('125.50'), 12550);
+
+  // Exact LTV boundaries: 50.0% -> 0%, >50% -> 1%, 70.0% -> 1%, >70% -> 2%, >85% -> cap warning
+  let r = calc.calculateAmortization({ propertyOre: 300000000, loanOre: 150000000, grossIncomeOre: 60000000, interestRateBps: 300 });
+  assert.equal(r.ltvRatePct, 0);
+  assert.equal(r.dtiRatePct, 0);
+  assert.equal(r.totalAmortRatePct, 0);
+
+  r = calc.calculateAmortization({ propertyOre: 300000000, loanOre: 150000100, grossIncomeOre: 60000000, interestRateBps: 300 });
+  assert.equal(r.ltvRatePct, 1);
+
+  r = calc.calculateAmortization({ propertyOre: 300000000, loanOre: 210000000, grossIncomeOre: 60000000, interestRateBps: 300 });
+  assert.equal(r.ltvRatePct, 1);
+  assert.equal(r.dtiRatePct, 0);
+
+  r = calc.calculateAmortization({ propertyOre: 300000000, loanOre: 210000100, grossIncomeOre: 60000000, interestRateBps: 300 });
+  assert.equal(r.ltvRatePct, 2);
+
+  // Exact DTI boundary: 4.50x -> 0%, >4.50x -> +1%
+  r = calc.calculateAmortization({ propertyOre: 400000000, loanOre: 270000000, grossIncomeOre: 60000000, interestRateBps: 350 });
+  assert.equal(r.dtiRatePct, 0);
+  assert.equal(r.totalAmortRatePct, 1);
+
+  r = calc.calculateAmortization({ propertyOre: 350000000, loanOre: 280000000, grossIncomeOre: 60000000, interestRateBps: 350 });
+  assert.equal(r.ltvRatePct, 2);
+  assert.equal(r.dtiRatePct, 1);
+  assert.equal(r.totalAmortRatePct, 3);
+  assert.equal(r.monthlyNetOre + r.monthlyTaxRefundOre, r.monthlyGrossOre);
+
+  // Tax relief 30% up to 100k SEK (1 borrower) vs 21% above 100k, and 200k cap for 2 borrowers
+  const highLoan = { propertyOre: 600000000, loanOre: 400000000, grossIncomeOre: 120000000, interestRateBps: 400, borrowers: 1 };
+  const r1 = calc.calculateAmortization(highLoan);
+  // Annual interest = 160,000 SEK -> 100,000 * 30% + 60,000 * 21% = 30,000 + 12,600 = 42,600 SEK = 4,260,000 öre
+  assert.equal(r1.annualInterestOre, 16000000);
+  assert.equal(r1.annualTaxRefundOre, 4260000);
+  assert.equal(r1.monthlyNetOre + r1.monthlyTaxRefundOre, r1.monthlyGrossOre);
+
+  const r2 = calc.calculateAmortization({ ...highLoan, borrowers: 2 });
+  // 2 borrowers -> 200k cap -> 160,000 * 30% = 48,000 SEK = 4,800,000 öre
+  assert.equal(r2.annualTaxRefundOre, 4800000);
+  assert.equal(r2.monthlyNetOre + r2.monthlyTaxRefundOre, r2.monthlyGrossOre);
+
+  // Nyproduktion 5-year exemption
+  const rNy = calc.calculateAmortization({ propertyOre: 350000000, loanOre: 280000000, grossIncomeOre: 60000000, interestRateBps: 350, nyproduktionExempt: true });
+  assert.equal(rNy.totalAmortRatePct, 0);
+  assert.equal(rNy.baseAmortRatePct, 3);
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{

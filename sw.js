@@ -2,7 +2,7 @@
 const prefix = 'webapp:' + self.registration.scope + ':';
 const installed = prefix + 'manual';
 const files = [
-  './', './index.html', './style.css', './app.js', './manifest.webmanifest',
+  './', './index.html', './style.css', './calc.js', './app.js', './manifest.webmanifest',
   './version.js', './locales.js', './site.js', './download.js', './versions.js', './offline.html', './LICENSE',
   './icons/app-180.png', './icons/app-192.png', './icons/app-512.png'
 ];
@@ -18,7 +18,6 @@ async function versionOf(response) {
 function installFiles(cache) {
   return cache.addAll(files.map(url => new Request(url, {cache:'reload'})));
 }
-
 
 // Retain the previous manual cache on migration. An update of this worker alone
 // never updates an installed app, even in a browser that shares site storage.

@@ -2,40 +2,63 @@
 
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-27（第三期國家特化 App 產線首建 `v001 · Beta`）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定** · ISO 3166-1 alpha-2：**`data-region="SE"`**（Sweden）
+- **適用範圍與豁免**：依 `webapp-kit/languages.md`「(A) 類硬地區限定 App 免硬翻 18 語系 UI 豁免條款」，Beta 期產品內文 UI 採 **瑞典文（`sv`）與英文（`en`）**，其餘首選語系自動回退 `en`（`sv-*` 回退 `sv`）；`#language` 依 `R127` 收折於「？」彈窗頂端；`tools/directory-names.json` 已填齊全部 18 語系簡短在地名稱。
+- **法規常數與免責（`R130`）**：`calc.js` 導出 `LAW_META`（`region: 'SE'`, `taxYear: '2025-2026'`, `effectiveFrom: '2018-03-01'`, `reviewDue: '2027-01-01'`），系統日期超過 `reviewDue` 時顯示低調黃色警示條 `#lawReviewBanner` 並保持開放試算；結果區與「？」均具備免責三要素。
+- **R053 分享歸類**：含結果對比與試算參數分享動機，依 R053 將 `#shareBtn` 放於結果區高動機處（手機 Tab 1 底部亦設 `#mobileShareBtn`），使用僅留本機端之 `#fragment` URL 與摘要文字；`#moreApps` 依 `R110` 只放「？」彈窗底部。
 
-## 預覽編號
+## 預覽編號與歷史版本
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **版本標記**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`）。
+- **歷史版本**：首發 `v001 · Beta`，`history/index.json` 為 `[]`，`tools/blocked-versions.json` 為 `[]`。
 
-## 歷史版本
+## 獨立評審團 2.1 驗收結果（雙端實機截圖閉環）
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- **最終體質分數**：**`93 / 100`**（第 2 輪複驗達標 `≥ 90` 精品線，**零 P0 / 零 P1**）
+- **合規底線燈號**：R105 / R110 / R099 / R053 / R127 / R130 / R203 **全 Pass**。
+- **實機雙端數據**（無頭 Edge CDP 隔離 Context）：
+  - 桌機 `1280×800`（`sv`）：`shRatio = 1.07`、`headerHeight = 44px`、`overflowX = false`（左輸右算一屏收盡）
+  - 手機 `390×844` Tab 1（`en`）：`shRatio = 1.03`、`headerHeight = 44px`、`overflowX = false`
+  - 手機 `390×844` Tab 2（`en`）：`shRatio = 1.36`、`headerHeight = 44px`、`overflowX = false`
+- **第 1 → 第 2 輪閉環修繕摘要**：修復英文模式千分位逗號在 `parseSekToOre()` 誤判小數點的 P0 Bug、簡化手機 Tab 2 LTV 進度條刻度防字元重疊（P1）、還原全域 `[hidden] { display: none !important; }` 防 `@media print` 印出隱藏橫幅（P1）、在地化收入單位 `kr/år` / `kr/yr` 並收緊桌機密度。
 
-## 正式站瀏覽統計
+## 自動化測試結果
 
-- 使用 taione 的 GoatCounter，限定正式站 /se-bolan-amortering/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- `node tools/prepare-preview.mjs`：PASS（`Preview v001`，同步建置 `offline.html`）
+- `node --test tools/verify.mjs`：20/20 PASS（含 `sv`/`en` 回退、18 語公開名稱、`LAW_META` 與跨年度比對、`Date.UTC` 里程碑、7 組千分位／小數格式解析、LTV/DTI 臨界值、30%/21% *Ränteavdrag* 零尾差守恆、離線單檔、`sw.js`、GoatCounter、無孤兒控件）
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs se-bolan-amortering --strict`：PASS（**0 error / 0 warn**）
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs se-bolan-amortering`：PASS（**8/8 gates**）
 
-## 共用測試清單
+## 公開清單 18 語系簡介草稿（R040）
 
-依 webapp-kit 的 publishing.md 把 se-bolan-amortering 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+| 語系 | 公開名稱 | 一句話自然簡介 |
+| --- | --- | --- |
+| `en` | Sweden Mortgage Amortization (SE) | Calculate Swedish Finansinspektionen mortgage amortization (1%/2%/+1%) and 30%/21% interest tax relief offline. |
+| `zh-TW` | 瑞典房貸強制還本規則 (SE) | 離線試算瑞典金融監管局房貸強制還本比率（>50%/70% 貸放比與 >4.5 倍所得加碼）及 30%/21% 利息抵稅。 |
+| `zh-CN` | 瑞典房贷强制还本规则 (SE) | 离线测算瑞典金融监管局房贷强制还本比例（>50%/70% 贷放比与 >4.5 倍收入附加）及 30%/21% 利息抵税。 |
+| `ja` | スウェーデン住宅ローン返済義務 (SE) | スウェーデン金融監督庁の住宅ローン強制元本返済率（LTV・DTI 4.5倍基準）と 30%/21% 利子控除をオフライン試算。 |
+| `ko` | 스웨덴 주택담보대출 상환 의무 (SE) | 스웨덴 금융감독청 기준 주택담보대출 의무 원금 상환율(LTV·소득 4.5배 초과)과 30%/21% 이자 세액공제를 오프라인으로 계산합니다. |
+| `es` | Amortización hipotecaria Suecia (SE) | Calcula sin conexión la amortización obligatoria en Suecia (1%/2%/+1% según LTV e ingresos) y la deducción fiscal del 30%/21%. |
+| `pt` | Amortização imobiliária Suécia (SE) | Calcule offline a amortização obrigatória na Suécia (1%/2%/+1% por LTV e renda) e a dedução fiscal de juros de 30%/21%. |
+| `fr` | Amortissement hypothécaire Suède (SE) | Calculez hors ligne l'amortissement obligatoire en Suède (1%/2%/+1% selon LTV et revenu) et la déduction d'intérêts de 30%/21%. |
+| `de` | Tilgungsrechner Schweden (SE) | Berechnen Sie offline die schwedische Pflicht-Tilgung (1%/2%/+1% nach Beleihung und Einkommen) samt 30%/21% Steuerabzug. |
+| `it` | Ammortamento mutuo Svezia (SE) | Calcola offline l'ammortamento obbligatorio in Svezia (1%/2%/+1% su LTV e reddito) e la detrazione interessi del 30%/21%. |
+| `ru` | Амортизация ипотеки Швеции (SE) | Офлайн-расчёт обязательного погашения ипотеки в Швеции (1%/2%/+1% по LTV и доходу) и налогового вычета 30%/21%. |
+| `tr` | İsveç Konut Kredisi Amortismanı (SE) | İsveç konut kredisi zorunlu anapara ödeme oranını (%1/%2/+%1) ve %30/%21 faiz vergi indirimini çevrimdışı hesaplayın. |
+| `ar` | حاسبة سداد الرهن العقاري السويد (SE) | احسب دون إنترنت نسبة سداد أصل الرهن العقاري الإلزامي في السويد (%1/%2/+%1) والخصم الضريبي للفوائد بنسبة %30/%21. |
+| `hi` | स्वीडन होम लोन चुकौती नियम (SE) | स्वीडन के अनिवार्य होम लोन मूलधन भुगतान नियम (1%/2%/+1% LTV व आय सीमा) और 30%/21% ब्याज कर छूट की ऑफ़लाइन गणना करें। |
+| `bn` | সুইডেন গৃহঋণ পরিশোধ নিয়ম (SE) | সুইডেনের বাধ্যতামূলক গৃহঋণ মূলধন পরিশোধ হার (১%/২%/+১%) এবং ৩০%/২১% সুদ কর ছাড় অফলাইনে হিসাব করুন। |
+| `id` | Aturan Cicilan KPR Swedia (SE) | Hitung offline kewajiban cicilan pokok KPR Swedia (1%/2%/+1% sesuai LTV & rasio utang) serta potongan pajak bunga 30%/21%. |
+| `vi` | Quy tắc trả gốc vay nhà Thụy Điển (SE) | Tính ngoại tuyến tỷ lệ trả gốc vay nhà bắt buộc tại Thụy Điển (1%/2%/+1% theo LTV & thu nhập) cùng khấu trừ thuế lãi 30%/21%. |
+| `th` | เกณฑ์ผ่อนเงินต้นสินเชื่อบ้านสวีเดน (SE) | คำนวณอัตราผ่อนเงินต้นสินเชื่อบ้านภาคบังคับของสวีเดน (1%/2%/+1% ตาม LTV และรายได้) พร้อมลดหย่อนภาษีดอกเบี้ย 30%/21% แบบออฟไลน์ |
 
-## GitHub 公開目錄與頂端驗收
+## GitHub 發布狀態與共用清單
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
+- **Local 測試清單**：已透過 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs --add se-bolan-amortering "SE Amorteringskrav Calc"` 登記。
+- **遠端 GitHub 狀態**：本機已於 `main` 完成乾淨 commit，尚未建倉與推送 — **待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**。
 
-## 專案狀態
+## 已知限制與下一步
 
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 實機待測：iPhone Safari / Android Chrome 主畫面安裝、實機 A4 列印 PDF 版面。
+- 轉正前須補：依 `PERSONA-QA.md` 執行 5 角色黑盒假人驗貨並補齊全 18 語系 UI（目前為 `v001 · Beta` 雙語 `sv`/`en` 豁免）。

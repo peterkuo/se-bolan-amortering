@@ -1,6 +1,6 @@
 {
-  "name": "se-bolan-amortering",
-  "short_name": "se-bolan-amortering",
+  "name": "SE Amorteringskrav Calc",
+  "short_name": "SE Amortering",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
