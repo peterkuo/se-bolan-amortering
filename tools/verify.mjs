@@ -244,18 +244,18 @@ test('LAW_META, data-region, Date.UTC helpers and Swedish amortization math', ()
   assert.equal(r.ltvRatePct, 2);
 
   // Exact DTI boundary: 4.50x -> 0%, >4.50x -> +1%
-  r = calc.calculateAmortization({ propertyOre: 400000000, loanOre: 270000000, grossIncomeOre: 60000000, interestRateBps: 350 });
+  r = calc.calculateAmortization({ startMonth: '2026-03', propertyOre: 400000000, loanOre: 270000000, grossIncomeOre: 60000000, interestRateBps: 350 });
   assert.equal(r.dtiRatePct, 0);
   assert.equal(r.totalAmortRatePct, 1);
 
-  r = calc.calculateAmortization({ propertyOre: 350000000, loanOre: 280000000, grossIncomeOre: 60000000, interestRateBps: 350 });
+  r = calc.calculateAmortization({ startMonth: '2026-03', propertyOre: 350000000, loanOre: 280000000, grossIncomeOre: 60000000, interestRateBps: 350 });
   assert.equal(r.ltvRatePct, 2);
   assert.equal(r.dtiRatePct, 1);
   assert.equal(r.totalAmortRatePct, 3);
   assert.equal(r.monthlyNetOre + r.monthlyTaxRefundOre, r.monthlyGrossOre);
 
   // Tax relief 30% up to 100k SEK (1 borrower) vs 21% above 100k, and 200k cap for 2 borrowers
-  const highLoan = { propertyOre: 600000000, loanOre: 400000000, grossIncomeOre: 120000000, interestRateBps: 400, borrowers: 1 };
+  const highLoan = { propertyOre: 600000000, loanOre: 400000000, grossIncomeOre: 120000000, interestRateBps: 400, nyproduktionExempt: true, borrowers: 1 };
   const r1 = calc.calculateAmortization(highLoan);
   // Annual interest = 160,000 SEK -> 100,000 * 30% + 60,000 * 21% = 30,000 + 12,600 = 42,600 SEK = 4,260,000 öre
   assert.equal(r1.annualInterestOre, 16000000);
@@ -268,7 +268,7 @@ test('LAW_META, data-region, Date.UTC helpers and Swedish amortization math', ()
   assert.equal(r2.monthlyNetOre + r2.monthlyTaxRefundOre, r2.monthlyGrossOre);
 
   // Nyproduktion 5-year exemption
-  const rNy = calc.calculateAmortization({ propertyOre: 350000000, loanOre: 280000000, grossIncomeOre: 60000000, interestRateBps: 350, nyproduktionExempt: true });
+  const rNy = calc.calculateAmortization({ startMonth: '2026-03', propertyOre: 350000000, loanOre: 280000000, grossIncomeOre: 60000000, interestRateBps: 350, nyproduktionExempt: true });
   assert.equal(rNy.totalAmortRatePct, 0);
   assert.equal(rNy.baseAmortRatePct, 3);
 });

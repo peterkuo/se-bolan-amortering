@@ -1,0 +1,2420 @@
+<!doctype html>
+<html lang="en" data-region="SE">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Sweden mortgage amortization calculator (Amorteringskrav: 1% >50% LTV, 2% >70% LTV, +1% >4.5x income) with 30%/21% interest tax relief (Ränteavdrag). 100% local & offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SE Amorteringskrav Calc">
+  <meta property="og:description" content="Calculate Swedish Finansinspektionen mortgage amortization (1%/2%/+1%) and 30%/21% Skatteverket interest deduction offline.">
+  <title>SE Amorteringskrav Calc</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #202b24;
+  --ink-muted: #526057;
+  --accent: #244c5a;
+  --accent-ink: #ffffff;
+  --ok: #265c42;
+  --ok-bg: #e7f0ea;
+  --warn: #8a5a19;
+  --warn-bg: #f9eedc;
+  --danger: #942b2b;
+  --danger-bg: #fae9e9;
+  --gold: #c5933a;
+  --line: #dad7cc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(12px, 2svh, 24px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+.fatal-banner {
+  width: min(100%, 72rem);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 1.08rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.region-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.meta-ver {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: nowrap;
+}
+
+.byline { opacity: 0.88; }
+
+.law-review-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #e2c598;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.law-review-banner svg { flex-shrink: 0; }
+
+.print-head { display: none; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 8px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  font-weight: 700;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.tabs button {
+  background: transparent;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  border-radius: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.mobile-kpi-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.strip-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.strip-label {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.strip-cell strong {
+  font-size: 0.94rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.status-pill, .cap-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-pill.is-ok { background: var(--ok-bg); color: var(--ok); }
+.status-pill.is-warn { background: var(--warn-bg); color: var(--warn); }
+.status-pill.is-danger, .cap-pill { background: var(--danger-bg); color: var(--danger); }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.panel {
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.panel.is-active {
+  display: grid;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.region-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-chip {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.preset-chip.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.fields-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.input-box {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+  min-height: 44px;
+}
+
+.input-box:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px #244c5a26;
+}
+
+.input-box input {
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  min-height: 1.15em;
+}
+
+.field-hint.is-warn { color: var(--warn); font-weight: 600; }
+.field-hint.is-danger { color: var(--danger); font-weight: 600; }
+
+.exceptions-box {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.exceptions-box summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  list-style: none;
+}
+
+.exceptions-box summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-inline-end: 6px;
+  transition: transform 0.15s ease;
+}
+
+.exceptions-box[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.exceptions-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.borrowers-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.seg-btn {
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.seg-btn.is-selected {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.btn-primary, .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.mobile-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.verdict-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.verdict-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.hero-metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+
+.hero-metric-right {
+  text-align: end;
+}
+
+.hero-sub {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.hero-val {
+  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.hero-formula {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.result-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.meter-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+}
+
+.meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--ok);
+  transition: width 0.18s ease, background-color 0.18s ease;
+}
+
+.meter-fill.is-warn { background: var(--gold); }
+.meter-fill.is-danger { background: var(--danger); }
+
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffffc8;
+  transform: translateX(-1px);
+}
+
+.tick-cap {
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.meter-scale {
+  position: relative;
+  height: 16px;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.meter-scale span {
+  position: absolute;
+  top: 0;
+}
+
+.meter-scale span:first-child { left: 0; }
+.meter-scale span:last-child { right: 0; }
+.meter-scale span[style] { transform: translateX(-50%); }
+
+.flow-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.flow-table th, .flow-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--surface-alt);
+  text-align: start;
+}
+
+.flow-table th.num, .flow-table td.num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.flow-table thead th {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+  border-bottom-color: var(--line);
+}
+
+.flow-table .tax-row td { color: var(--ok); }
+
+.flow-table .total-row th, .flow-table .total-row td {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  padding-top: 8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.milestones-wrap {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.sub-title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.ms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.ms-grid div {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.ms-grid dt {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.ms-grid dd {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  padding: 0 4px;
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: #202b244d; }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row #language { flex: 1 1 auto; min-width: min(7.4rem, 100%); max-width: 100%; }
+
+.guide-body {
+  margin-top: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide-body h3 { margin: 0 0 6px; font-size: 0.98rem; }
+.guide-body p { margin: 0 0 8px; font-size: 0.88rem; line-height: 1.5; }
+.guide-auth { font-weight: 600; color: var(--accent); }
+
+#offline { display: block; margin-top: 12px; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+footer { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; margin-top: 12px; padding: 8px 12px; border-radius: 10px; overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+#toast {
+  display: none;
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  align-items: center;
+  gap: 10px;
+}
+
+#toast:popover-open, #toast.show {
+  display: inline-flex;
+  opacity: 1;
+}
+
+.toast-undo {
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff26;
+  color: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+@media (min-width: 560px) {
+  .fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 860px) {
+  .tabs, .mobile-kpi-strip, .mobile-quick-actions {
+    display: none;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .panel {
+    display: grid;
+  }
+}
+
+@media (max-width: 559px) {
+  .ms-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff;
+    padding: 0;
+  }
+
+  .app-header button,
+  .tabs,
+  .mobile-kpi-strip,
+  .mobile-quick-actions,
+  .preset-bar,
+  #resetBtn,
+  .result-actions,
+  dialog,
+  #toast {
+    display: none !important;
+  }
+
+  .print-head {
+    display: block;
+    border-bottom: 1.5px solid #202b24;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+
+  .print-head h1 {
+    margin: 0 0 2px;
+    font-size: 1.15rem;
+  }
+
+  .print-head p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #526057;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 12px;
+  }
+
+  .panel {
+    display: grid !important;
+  }
+
+  .card {
+    border-color: #c8c6bc;
+    background: #ffffff;
+    break-inside: avoid;
+  }
+
+  .exceptions-box {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+    <p data-text="fatalMessage">An unexpected error occurred. Your numbers stay local.</p>
+    <button id="fatalRecoverBtn" type="button" data-text="fatalRecover">Reset saved settings</button>
+  </div>
+
+  <main data-region="SE">
+    <header class="app-header">
+      <div class="brand">
+        <strong data-text="appTitle">SE Amorteringskrav Calc</strong>
+        <span class="region-pill" dir="ltr">SE</span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="law-review-banner" role="status" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      </svg>
+      <span data-text="lawReviewWarn">Regulatory review date has passed — verify the latest Finansinspektionen and Skatteverket notices. Calculator remains open for reference.</span>
+    </div>
+
+    <div class="print-head">
+      <h1 data-text="printTitle">Swedish Mortgage Calculation — Amortization &amp; Tax Relief</h1>
+      <p id="printMeta" dir="ltr"></p>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">1. Loan &amp; Rules</button>
+      <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">2. Breakdown &amp; Plan</button>
+    </nav>
+
+    <div class="mobile-kpi-strip" aria-live="polite">
+      <div class="strip-cell">
+        <span class="strip-label" data-text="stripAmortLabel">Amortization</span>
+        <strong id="stripAmort" class="tabular" dir="ltr">3% · 7,000 kr</strong>
+      </div>
+      <div class="strip-cell">
+        <span class="strip-label" data-text="stripNetLabel">Net cost / mo</span>
+        <strong id="stripNet" class="tabular" dir="ltr">12,717 kr</strong>
+      </div>
+      <span id="stripBadge" class="status-pill is-warn tabular" dir="ltr">80.0% · 4.67×</span>
+    </div>
+
+    <div class="workspace">
+      <section id="panelInputs" class="panel left-col is-active" aria-labelledby="tabInputs">
+        <div class="card input-card">
+          <div class="card-top-row">
+            <p class="region-note" data-text="regionNote">Sweden only · Finansinspektionen &amp; Skatteverket</p>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="clear">Reset</button>
+          </div>
+
+          <div class="preset-bar" role="group" aria-labelledby="presetsLabel">
+            <span id="presetsLabel" class="sr-only" data-text="presetsLabel">Presets</span>
+            <button id="presetBrfBtn" type="button" class="preset-chip" data-text="presetBrf">BRF 80% · &gt;4.5×</button>
+            <button id="presetVillaBtn" type="button" class="preset-chip" data-text="presetVilla">House 65%</button>
+            <button id="presetLowBtn" type="button" class="preset-chip" data-text="presetLow">Under 50%</button>
+          </div>
+
+          <div class="fields-grid">
+            <label class="field">
+              <span class="field-label" data-text="labelProperty">Property value (SEK)</span>
+              <div class="input-box">
+                <input id="propertyInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                <span class="unit">kr</span>
+              </div>
+              <small id="propertyHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-text="labelLoan">Mortgage loan (SEK)</span>
+              <div class="input-box">
+                <input id="loanInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                <span class="unit">kr</span>
+              </div>
+              <small id="loanHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-text="labelIncome">Gross annual income (SEK/yr)</span>
+              <div class="input-box">
+                <input id="incomeInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                <span class="unit" data-text="unitIncome">kr/yr</span>
+              </div>
+              <small id="incomeHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-text="labelRate">Mortgage interest rate (%)</span>
+              <div class="input-box">
+                <input id="rateInput" type="text" inputmode="decimal" autocomplete="off" size="1" dir="ltr">
+                <span class="unit">%</span>
+              </div>
+              <small id="rateHint" class="field-hint tabular" dir="ltr"></small>
+            </label>
+          </div>
+
+          <details id="exceptionsDetails" class="exceptions-box">
+            <summary data-text="exceptionsSummary">Exemptions, household &amp; start month</summary>
+            <div class="exceptions-body">
+              <div class="borrowers-block">
+                <span class="field-label" data-text="borrowersLabel">Borrowers (interest deduction cap)</span>
+                <div class="seg-group" role="group" aria-labelledby="borrowersGroupLabel">
+                  <span id="borrowersGroupLabel" class="sr-only" data-text="borrowersLabel">Borrowers</span>
+                  <button id="borrower1Btn" type="button" class="seg-btn is-selected" data-text="borrower1">1 borrower (100k)</button>
+                  <button id="borrower2Btn" type="button" class="seg-btn" data-text="borrower2">2 borrowers (200k)</button>
+                </div>
+              </div>
+
+              <label class="check-row">
+                <input id="nyproduktionCheck" type="checkbox">
+                <span data-text="nyproduktionLabel">New build (5-yr amortization exemption, FFFS 2016:16 11 §)</span>
+              </label>
+
+              <div class="fields-grid">
+                <label class="field">
+                  <span class="field-label" data-text="labelExtraAmort">Extra amortization (SEK/mo)</span>
+                  <div class="input-box">
+                    <input id="extraAmortInput" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr">
+                    <span class="unit">kr</span>
+                  </div>
+                </label>
+                <label class="field">
+                  <span class="field-label" data-text="labelStartMonth">Start month (projection)</span>
+                  <div class="input-box">
+                    <input id="startMonthInput" type="month" size="1" dir="ltr">
+                  </div>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="mobile-quick-actions">
+            <button id="mobileShareBtn" type="button" class="btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
+              </svg>
+              <span data-text="share">Share scenario</span>
+            </button>
+            <button id="mobileToResultsBtn" type="button" class="btn-secondary" data-text="tabResults">2. Breakdown &amp; Plan</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelResults" class="panel right-col" aria-labelledby="tabResults">
+        <div class="card verdict-card">
+          <div class="verdict-top">
+            <span class="eyebrow" data-text="verdictEyebrow">MONTHLY REQUIREMENT &amp; COST</span>
+            <span id="capWarningPill" class="cap-pill" hidden></span>
+          </div>
+
+          <div class="verdict-hero">
+            <div class="hero-metric">
+              <span class="hero-sub" data-text="verdictRateLabel">Mandatory amortization</span>
+              <strong id="heroAmortRate" class="hero-val tabular" dir="ltr">3% / yr</strong>
+              <small id="heroRateFormula" class="hero-formula tabular" dir="ltr"></small>
+            </div>
+            <div class="hero-metric hero-metric-right">
+              <span class="hero-sub" data-text="verdictNetLabel">Net monthly cost</span>
+              <strong id="heroNetMonthly" class="hero-val tabular" dir="ltr">12,717 kr</strong>
+              <small id="heroGrossTax" class="hero-formula tabular" dir="ltr"></small>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
+              </svg>
+              <span data-text="share">Share scenario</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              <span data-text="printBtn">Print A4</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card meters-card">
+          <h2 class="card-title" data-text="metersTitle">Thresholds (FFFS 2016:16 &amp; 2018:3)</h2>
+          <div class="meter-block">
+            <div class="meter-head">
+              <span data-text="ltvLabel">Loan-to-Value (LTV)</span>
+              <strong id="ltvReading" class="tabular" dir="ltr">80.0% · +2%</strong>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div id="ltvFill" class="meter-fill"></div>
+              <span class="tick" style="left:50%"></span>
+              <span class="tick" style="left:70%"></span>
+              <span class="tick tick-cap" style="left:85%"></span>
+            </div>
+            <div class="meter-scale tabular" dir="ltr">
+              <span>0%</span>
+              <span style="left:50%">50%</span>
+              <span style="left:70%">70%</span>
+              <span style="left:85%">85%</span>
+            </div>
+          </div>
+
+          <div class="meter-block">
+            <div class="meter-head">
+              <span data-text="dtiLabel">Debt-to-Income (DTI)</span>
+              <strong id="dtiReading" class="tabular" dir="ltr">4.67× · +1%</strong>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div id="dtiFill" class="meter-fill"></div>
+              <span class="tick tick-cap" style="left:75%"></span>
+            </div>
+            <div class="meter-scale tabular" dir="ltr">
+              <span>0×</span>
+              <span style="left:75%">4.5× (+1%)</span>
+              <span>6×</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 class="card-title" data-text="breakdownTitle">Monthly &amp; annual breakdown</h2>
+          <table class="flow-table tabular">
+            <thead>
+              <tr>
+                <th data-text="colItem">Item</th>
+                <th class="num" data-text="colMonthly">Monthly</th>
+                <th class="num" data-text="colAnnual">Annual</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-text="rowMandatoryAmort">Mandatory amortization</td>
+                <td id="mMandatory" class="num" dir="ltr"></td>
+                <td id="aMandatory" class="num" dir="ltr"></td>
+              </tr>
+              <tr id="extraRow" hidden>
+                <td data-text="rowExtraAmort">Extra amortization</td>
+                <td id="mExtra" class="num" dir="ltr"></td>
+                <td id="aExtra" class="num" dir="ltr"></td>
+              </tr>
+              <tr>
+                <td data-text="rowGrossInterest">Gross interest</td>
+                <td id="mInterest" class="num" dir="ltr"></td>
+                <td id="aInterest" class="num" dir="ltr"></td>
+              </tr>
+              <tr class="tax-row">
+                <td data-text="rowTaxDeduction">Interest tax relief (30% / 21%)</td>
+                <td id="mTax" class="num" dir="ltr"></td>
+                <td id="aTax" class="num" dir="ltr"></td>
+              </tr>
+              <tr class="total-row">
+                <th data-text="rowNetTotal">Total net outflow</th>
+                <td id="mNet" class="num" dir="ltr"></td>
+                <td id="aNet" class="num" dir="ltr"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="milestones-wrap">
+            <h3 class="sub-title" data-text="milestonesTitle">Milestones &amp; 5-year outlook</h3>
+            <dl class="ms-grid tabular">
+              <div><dt data-text="ms70Label">Reaches 70% LTV (1%)</dt><dd id="ms70Val" dir="ltr"></dd></div>
+              <div><dt data-text="ms50Label">Reaches 50% LTV (0%)</dt><dd id="ms50Val" dir="ltr"></dd></div>
+              <div><dt data-text="ms5yrLabel">5-year revaluation</dt><dd id="ms5yrVal" dir="ltr"></dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <p class="disclaimer" data-text="disclaimer">For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) &amp; Skatteverket.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="guide-body">
+      <h3 data-text="guideTitle">Swedish Amortization Rules &amp; Tax Relief</h3>
+      <p data-text="guideP1"></p>
+      <p data-text="guideP2"></p>
+      <p data-text="guideP3"></p>
+      <p class="guide-auth" data-text="guideAuthority"></p>
+      <p class="disclaimer" data-text="disclaimer"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-bolan-amortering&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked SE tool (Beta): UI in Swedish (sv) and English (en); all other primary languages fall back to en.
+const messages = {
+  "sv": {
+    "name": "Svenska",
+    "appTitle": "SE Amorteringskrav",
+    "regionNote": "Endast för Sverige · Finansinspektionen & Skatteverket",
+    "pastTitle": "Versionshistorik",
+    "pastCurrent": "Aktuell version",
+    "pastHint": "Öppna en fast version i en ny flik med separata inställningar, eller ladda ner HTML-filen.",
+    "openPast": "Öppna",
+    "savePast": "Ladda ner",
+    "pastAll": "Visa alla versioner",
+    "pastLoading": "Laddar…",
+    "pastEmpty": "Inga tidigare versioner tillgängliga.",
+    "pastUnavailable": "Anslut till internet och öppna versionshistoriken igen.",
+    "language": "Språk",
+    "auto": "Automatiskt",
+    "help": "Hjälp & Inställningar",
+    "close": "Stäng",
+    "installApple": "I Safari trycker du på Dela → Lägg till på hemskärmen → Lägg till.",
+    "installAndroid": "I Chrome öppnar du ⋮-menyn och väljer Installera eller Lägg till på startskärmen.",
+    "download": "Ladda ner offline-HTML",
+    "browserUpdates": "Webbläsaren söker efter uppdateringar när du öppnar sidan.",
+    "updates": "Välj ”Sök efter uppdateringar och installera” för att uppdatera den installerade appen.",
+    "downloadHelp": "Spara aktuell version som en fristående HTML-fil. Den uppdaterar inte den installerade appen.",
+    "fixedVersion": "Den här HTML-filen uppdaterar aldrig sig själv. Ladda ner igen för ny version.",
+    "author": "TaiOne låter som Taiwan. Hoppas dessa små verktyg gör din vardag lite enklare.",
+    "feedback": "Rapportera fel / förslag / önskemål",
+    "moreApps": "Fler appar från TaiOne ↗",
+    "moreAppsAria": "Fler appar från TaiOne (öppnas i ny flik)",
+    "share": "Dela scenario",
+    "shareCopied": "Länk och sammanfattning kopierade.",
+    "shareFailed": "Kunde inte dela eller kopiera länken.",
+    "clear": "Återställ",
+    "checkUpdate": "Sök efter uppdateringar och installera",
+    "checking": "Söker…",
+    "latest": "Redan senaste versionen.",
+    "updated": "Uppdatering sparad. Gäller nästa gång du öppnar appen.",
+    "updateFailed": "Uppdatering misslyckades. Försök igen när du är online.",
+    "lawReviewWarn": "Granskningsdatum för regelåret har passerats — kontrollera senaste besked från Finansinspektionen och Skatteverket. Kalkylatorn är fortsatt öppen för beräkning.",
+    "tabInputs": "1. Lån & Regler",
+    "tabResults": "2. Översikt & Plan",
+    "stripAmortLabel": "Amortering",
+    "stripNetLabel": "Nettokostnad/mån",
+    "presetsLabel": "Exempel",
+    "presetBrf": "BRF 80% · >4,5×",
+    "presetVilla": "Villa 65%",
+    "presetLow": "Under 50%",
+    "presetApplied": "Exempel laddat.",
+    "resetDone": "Återställt till utgångsexempel.",
+    "restored": "Tidigare värden återställda.",
+    "undo": "Ångra",
+    "labelProperty": "Bostadens värde (kr)",
+    "labelLoan": "Bolån (kr)",
+    "labelIncome": "Bruttoårsinkomst (kr/år)",
+    "unitIncome": "kr/år",
+    "labelRate": "Bolåneränta (%)",
+    "exceptionsSummary": "Undantag, hushåll & startmånad",
+    "borrowersLabel": "Antal låntagare (ränteavdrag)",
+    "borrower1": "1 låntagare (100k)",
+    "borrower2": "2 låntagare (200k)",
+    "nyproduktionLabel": "Nyproduktion (5 års amorteringsundantag, FFFS 2016:16 11 §)",
+    "labelExtraAmort": "Extra amortering (kr/mån)",
+    "labelStartMonth": "Startmånad (prognos)",
+    "verdictEyebrow": "MÅNATLIGT KRAV & KOSTNAD",
+    "verdictRateLabel": "Obligatorisk amortering",
+    "verdictNetLabel": "Nettokostnad / mån",
+    "verdictGrossLabel": "Brutto / mån",
+    "verdictTaxLabel": "Ränteavdrag / mån",
+    "printBtn": "Skriv ut A4",
+    "metersTitle": "Gränsvärden (FFFS 2016:16 & 2018:3)",
+    "ltvLabel": "Belåningsgrad (LTV)",
+    "dtiLabel": "Skuldkvot (DTI)",
+    "breakdownTitle": "Månads- & årsöversikt",
+    "colItem": "Post",
+    "colMonthly": "Per månad",
+    "colAnnual": "Per år",
+    "rowMandatoryAmort": "Obligatorisk amortering",
+    "rowExtraAmort": "Extra amortering",
+    "rowGrossInterest": "Bruttoränta",
+    "rowTaxDeduction": "Ränteavdrag (30% / 21%)",
+    "rowNetTotal": "Nettokostnad totalt",
+    "milestonesTitle": "Milstolpar & 5-årsprognos",
+    "ms70Label": "Når 70% belåning (1%)",
+    "ms50Label": "Når 50% belåning (0%)",
+    "ms5yrLabel": "Om 5 år (omvärdering)",
+    "disclaimer": "Endast för lokal beräkning och vägledning · Ej formell juridisk, skattemässig eller finansiell rådgivning · Regelverk 2025–2026: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) & Skatteverket.",
+    "guideTitle": "Svenska amorteringsregler & ränteavdrag",
+    "guideP1": "Belåningsgrad (LTV): Över 70% kräver 2% amortering per år; över 50% till och med 70% kräver 1%; upp till 50% kräver 0%. Maxbelåning (bolånetak) är 85%.",
+    "guideP2": "Skärpt amorteringskrav (skuldkvot): Om totala bolån överstiger 4,5× hushållets bruttoårsinkomst tillkommer +1% amortering per år (totalt upp till 3%).",
+    "guideP3": "Ränteavdrag för bolån: 30% skattereduktion på räntekostnad upp till 100 000 kr per låntagare och år, samt 21% däröver. All beräkning sker lokalt utan uppladdning.",
+    "guideAuthority": "Källa: Finansinspektionen (fi.se) & Skatteverket (skatteverket.se)",
+    "printTitle": "Svensk Bolånekalkyl — Amorteringskrav & Ränteavdrag",
+    "fatalMessage": "Ett oväntat fel uppstod. Dina siffror stannar lokalt.",
+    "fatalRecover": "Återställ sparade inställningar"
+  },
+  "en": {
+    "name": "English",
+    "appTitle": "SE Amorteringskrav Calc",
+    "regionNote": "Sweden only · Finansinspektionen & Skatteverket",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Settings",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share scenario",
+    "shareCopied": "Scenario link and summary copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "clear": "Reset",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "lawReviewWarn": "Regulatory review date has passed — verify the latest Finansinspektionen and Skatteverket notices. Calculator remains open for reference.",
+    "tabInputs": "1. Loan & Rules",
+    "tabResults": "2. Breakdown & Plan",
+    "stripAmortLabel": "Amortization",
+    "stripNetLabel": "Net cost / mo",
+    "presetsLabel": "Presets",
+    "presetBrf": "BRF 80% · >4.5×",
+    "presetVilla": "House 65%",
+    "presetLow": "Under 50%",
+    "presetApplied": "Preset loaded.",
+    "resetDone": "Reset to default example.",
+    "restored": "Previous values restored.",
+    "undo": "Undo",
+    "labelProperty": "Property value (SEK)",
+    "labelLoan": "Mortgage loan (SEK)",
+    "labelIncome": "Gross annual income (SEK/yr)",
+    "unitIncome": "kr/yr",
+    "labelRate": "Mortgage interest rate (%)",
+    "exceptionsSummary": "Exemptions, household & start month",
+    "borrowersLabel": "Borrowers (interest deduction cap)",
+    "borrower1": "1 borrower (100k)",
+    "borrower2": "2 borrowers (200k)",
+    "nyproduktionLabel": "New build (5-yr amortization exemption, FFFS 2016:16 11 §)",
+    "labelExtraAmort": "Extra amortization (SEK/mo)",
+    "labelStartMonth": "Start month (projection)",
+    "verdictEyebrow": "MONTHLY REQUIREMENT & COST",
+    "verdictRateLabel": "Mandatory amortization",
+    "verdictNetLabel": "Net monthly cost",
+    "verdictGrossLabel": "Gross / mo",
+    "verdictTaxLabel": "Tax relief / mo",
+    "printBtn": "Print A4",
+    "metersTitle": "Thresholds (FFFS 2016:16 & 2018:3)",
+    "ltvLabel": "Loan-to-Value (LTV)",
+    "dtiLabel": "Debt-to-Income (DTI)",
+    "breakdownTitle": "Monthly & annual breakdown",
+    "colItem": "Item",
+    "colMonthly": "Monthly",
+    "colAnnual": "Annual",
+    "rowMandatoryAmort": "Mandatory amortization",
+    "rowExtraAmort": "Extra amortization",
+    "rowGrossInterest": "Gross interest",
+    "rowTaxDeduction": "Interest tax relief (30% / 21%)",
+    "rowNetTotal": "Total net outflow",
+    "milestonesTitle": "Milestones & 5-year outlook",
+    "ms70Label": "Reaches 70% LTV (1%)",
+    "ms50Label": "Reaches 50% LTV (0%)",
+    "ms5yrLabel": "5-year revaluation",
+    "disclaimer": "For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) & Skatteverket.",
+    "guideTitle": "Swedish Amortization Rules & Tax Relief",
+    "guideP1": "Loan-to-Value (LTV): Above 70% requires 2%/yr amortization; >50% to 70% requires 1%/yr; ≤50% requires 0%. Sweden's mortgage cap (bolånetak) is 85%.",
+    "guideP2": "Debt-to-Income (DTI) rule: If total mortgage exceeds 4.5× gross annual household income, an extra +1%/yr applies (up to 3% total).",
+    "guideP3": "Mortgage interest tax relief (ränteavdrag): 30% deduction on interest up to 100,000 SEK/yr per borrower, and 21% above that cap. All data stays 100% local.",
+    "guideAuthority": "Source: Finansinspektionen (fi.se) & Skatteverket (skatteverket.se)",
+    "printTitle": "Swedish Mortgage Calculation — Amortization & Tax Relief",
+    "fatalMessage": "An unexpected error occurred. Your numbers stay local.",
+    "fatalRecover": "Reset saved settings"
+  }
+};
+
+function matchLanguage(code) {
+  if (!code) return null;
+  const normalized = String(code).trim().replaceAll('_', '-').toLowerCase();
+  if (normalized === 'auto') return null;
+  const primary = normalized.split('-')[0];
+  if (primary === 'sv') return 'sv';
+  if (primary === 'en') return 'en';
+  return null;
+}
+
+function detectLanguage(list, fallback) {
+  const first = Array.isArray(list) && list.length ? list[0] : fallback;
+  return matchLanguage(first) || 'en';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked SE mortgage rules: Finansinspektionen (FFFS 2016:16 / 2018:3) & Skatteverket.
+const LAW_META = Object.freeze({
+  region: 'SE',
+  taxYear: '2025-2026',
+  effectiveFrom: '2018-03-01',
+  reviewDue: '2027-01-01',
+  authority: 'Finansinspektionen (FFFS 2016:16 / 2018:3) & Skatteverket',
+  officialUrl: 'https://www.fi.se/en/our-registers/amortisation-requirements/'
+});
+
+const SE_AMORT_RULES = Object.freeze({
+  ltvMidPct: 50,
+  ltvHighPct: 70,
+  ltvCapPct: 85,
+  dtiLimitX100: 450, // 4.50x gross annual income
+  taxRateLowPct: 30,
+  taxRateHighPct: 21,
+  taxCapPerBorrowerOre: 10000000 // 100,000.00 SEK in öre
+});
+
+function parseIsoDateUtc(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? '').trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const ts = Date.UTC(y, mo - 1, d);
+  const check = new Date(ts);
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+    return null;
+  }
+  return ts;
+}
+
+function isLawReviewOverdue(meta = LAW_META, now = new Date()) {
+  const dueTs = parseIsoDateUtc(meta && meta.reviewDue);
+  if (dueTs === null) return false;
+  const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return todayTs > dueTs;
+}
+
+function addUtcMonths(ymIso, monthsToAdd) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ymIso ?? '').trim());
+  const baseYear = m ? Number(m[1]) : 2026;
+  const baseMonth = m ? Number(m[2]) : 1;
+  const totalMonths = (baseYear * 12 + (baseMonth - 1)) + Math.max(0, Math.trunc(monthsToAdd));
+  const y = Math.floor(totalMonths / 12);
+  const mo = (totalMonths % 12) + 1;
+  return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}`;
+}
+
+function currentUtcYearMonth(now = new Date()) {
+  const y = now.getUTCFullYear();
+  const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
+function parseSekToOre(raw) {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0) return 0;
+    return Math.min(10000000000, Math.round(raw * 100));
+  }
+  const cleaned = String(raw ?? '').replace(/[\s\u00A0krSEK]/gi, '').trim();
+  if (!cleaned) return 0;
+  const commas = (cleaned.match(/,/g) || []).length;
+  const dots = (cleaned.match(/\./g) || []).length;
+  let normalized = cleaned;
+  if (commas >= 2 && dots === 0) {
+    // e.g. "3,500,000" -> thousands commas
+    normalized = cleaned.replaceAll(',', '');
+  } else if (dots >= 2 && commas === 0) {
+    // e.g. "3.500.000" -> thousands dots
+    normalized = cleaned.replaceAll('.', '');
+  } else if (commas === 1 && dots === 0) {
+    // "500,000" (thousands) vs "125,50" (decimal)
+    normalized = /,\d{3}$/.test(cleaned) ? cleaned.replace(',', '') : cleaned.replace(',', '.');
+  } else if (dots === 1 && commas === 0) {
+    // "500.000" (thousands) vs "125.50" (decimal)
+    normalized = /\.\d{3}$/.test(cleaned) ? cleaned.replace('.', '') : cleaned;
+  } else {
+    const lastDot = cleaned.lastIndexOf('.');
+    const lastComma = cleaned.lastIndexOf(',');
+    if (lastComma > lastDot) {
+      normalized = cleaned.replaceAll('.', '').replace(',', '.');
+    } else if (lastDot > lastComma) {
+      normalized = cleaned.replaceAll(',', '');
+    }
+  }
+  const val = Number.parseFloat(normalized);
+  if (!Number.isFinite(val) || val < 0) return 0;
+  return Math.min(10000000000, Math.round(val * 100));
+}
+
+function parseRateToBps(raw) {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0) return 0;
+    return Math.min(2500, Math.round(raw * 100));
+  }
+  const cleaned = String(raw ?? '').replace(/[%\s]/g, '').replace(',', '.').trim();
+  if (!cleaned) return 0;
+  const val = Number.parseFloat(cleaned);
+  if (!Number.isFinite(val) || val < 0) return 0;
+  return Math.min(2500, Math.round(val * 100));
+}
+
+function computeAnnualTaxRefundOre(annualInterestOre, borrowers) {
+  const count = borrowers === 2 ? 2 : 1;
+  const capOre = count * SE_AMORT_RULES.taxCapPerBorrowerOre;
+  const withinCapOre = Math.min(annualInterestOre, capOre);
+  const aboveCapOre = Math.max(0, annualInterestOre - capOre);
+  const refundLow = Math.round((withinCapOre * SE_AMORT_RULES.taxRateLowPct) / 100);
+  const refundHigh = Math.round((aboveCapOre * SE_AMORT_RULES.taxRateHighPct) / 100);
+  return {
+    capOre,
+    withinCapOre,
+    aboveCapOre,
+    annualTaxRefundOre: refundLow + refundHigh
+  };
+}
+
+function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt) {
+  if (loanOre <= 0 || propertyOre <= 0) {
+    return { ltvRatePct: 0, dtiRatePct: 0, totalPct: 0, basePct: 0 };
+  }
+  // Exact integer cross-multiplication avoids floating-point boundary drift at 50.0% / 70.0% / 4.50x.
+  const isOver70 = loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvHighPct;
+  const isOver50 = loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvMidPct;
+  const ltvRatePct = isOver70 ? 2 : (isOver50 ? 1 : 0);
+
+  const isOverDti = grossIncomeOre > 0
+    ? (loanOre * 10 > grossIncomeOre * 45)
+    : true;
+  const dtiRatePct = isOverDti ? 1 : 0;
+  const basePct = ltvRatePct + dtiRatePct;
+
+  return {
+    ltvRatePct: nyproduktionExempt ? 0 : ltvRatePct,
+    dtiRatePct: nyproduktionExempt ? 0 : dtiRatePct,
+    totalPct: nyproduktionExempt ? 0 : basePct,
+    basePct,
+    rawLtvRatePct: ltvRatePct,
+    rawDtiRatePct: dtiRatePct
+  };
+}
+
+function simulateMilestones({
+  propertyOre,
+  loanOre,
+  grossIncomeOre,
+  extraMonthlyOre,
+  nyproduktionExempt,
+  startMonth
+}) {
+  if (loanOre <= 0 || propertyOre <= 0) {
+    return {
+      monthsTo70: 0,
+      monthsTo50: 0,
+      dateTo70: null,
+      dateTo50: null,
+      fiveYearLoanOre: loanOre,
+      fiveYearLtvPct: propertyOre > 0 ? (loanOre / propertyOre) * 100 : 0,
+      fiveYearCheckpointDate: addUtcMonths(startMonth, 60)
+    };
+  }
+  const target70Ore = Math.floor((propertyOre * 70) / 100);
+  const target50Ore = Math.floor((propertyOre * 50) / 100);
+  let bal = loanOre;
+  let monthsTo70 = bal <= target70Ore ? 0 : null;
+  let monthsTo50 = bal <= target50Ore ? 0 : null;
+  let fiveYearLoanOre = bal;
+
+  // Simulate month by month (up to 600 months = 50 years) respecting FI step-down rules.
+  for (let m = 1; m <= 600; m++) {
+    const exemptNow = nyproduktionExempt && m <= 60;
+    const rates = rateForState(bal, propertyOre, grossIncomeOre, exemptNow);
+    // Mandatory amortization is calculated on the original loan base (amorteringsgrundande skuld),
+    // while rate steps down when LTV crosses 70% / 50%.
+    const mandatoryMonthly = Math.round((loanOre * rates.totalPct) / 1200);
+    const stepPay = Math.min(bal, mandatoryMonthly + extraMonthlyOre);
+    bal -= stepPay;
+    if (m === 60) fiveYearLoanOre = bal;
+    if (monthsTo70 === null && bal <= target70Ore) monthsTo70 = m;
+    if (monthsTo50 === null && bal <= target50Ore) monthsTo50 = m;
+    if (bal <= 0 || (monthsTo70 !== null && monthsTo50 !== null && m >= 60)) {
+      if (m < 60 && bal <= 0) fiveYearLoanOre = 0;
+      if (m >= 60) break;
+    }
+  }
+
+  return {
+    monthsTo70,
+    monthsTo50,
+    dateTo70: monthsTo70 === null ? null : addUtcMonths(startMonth, monthsTo70),
+    dateTo50: monthsTo50 === null ? null : addUtcMonths(startMonth, monthsTo50),
+    fiveYearLoanOre,
+    fiveYearLtvPct: propertyOre > 0 ? (fiveYearLoanOre / propertyOre) * 100 : 0,
+    fiveYearCheckpointDate: addUtcMonths(startMonth, 60)
+  };
+}
+
+function calculateAmortization(rawInput = {}) {
+  const propertyOre = Math.max(0, Math.round(rawInput.propertyOre ?? 0));
+  const loanOre = Math.max(0, Math.round(rawInput.loanOre ?? 0));
+  const grossIncomeOre = Math.max(0, Math.round(rawInput.grossIncomeOre ?? 0));
+  const interestRateBps = Math.max(0, Math.min(2500, Math.round(rawInput.interestRateBps ?? 0)));
+  const borrowers = rawInput.borrowers === 2 ? 2 : 1;
+  const nyproduktionExempt = Boolean(rawInput.nyproduktionExempt);
+  const extraMonthlyOre = Math.max(0, Math.round(rawInput.extraMonthlyOre ?? 0));
+  const startMonth = /^\d{4}-\d{2}$/.test(String(rawInput.startMonth ?? ''))
+    ? rawInput.startMonth
+    : currentUtcYearMonth();
+
+  const ltvPct = propertyOre > 0 ? (loanOre / propertyOre) * 100 : 0;
+  const downPaymentOre = Math.max(0, propertyOre - loanOre);
+  const downPaymentPct = propertyOre > 0 ? (downPaymentOre / propertyOre) * 100 : 0;
+  const dtiRatio = grossIncomeOre > 0 ? (loanOre / grossIncomeOre) : (loanOre > 0 ? Infinity : 0);
+
+  const isOverCap85 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvCapPct);
+  const isOver70 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvHighPct);
+  const isOver50 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvMidPct);
+  const isOverDti = loanOre > 0 && (grossIncomeOre > 0 ? (loanOre * 10 > grossIncomeOre * 45) : true);
+
+  const rates = rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt);
+
+  const monthlyMandatoryAmortOre = Math.round((loanOre * rates.totalPct) / 1200);
+  const annualMandatoryAmortOre = monthlyMandatoryAmortOre * 12;
+  const annualExtraAmortOre = extraMonthlyOre * 12;
+  const monthlyTotalAmortOre = monthlyMandatoryAmortOre + extraMonthlyOre;
+  const annualTotalAmortOre = annualMandatoryAmortOre + annualExtraAmortOre;
+
+  const annualInterestOre = Math.round((loanOre * interestRateBps) / 10000);
+  const monthlyInterestOre = Math.round(annualInterestOre / 12);
+
+  const taxInfo = computeAnnualTaxRefundOre(annualInterestOre, borrowers);
+  const monthlyTaxRefundOre = Math.round(taxInfo.annualTaxRefundOre / 12);
+
+  // Exact integer conservation: monthlyNetOre + monthlyTaxRefundOre === monthlyGrossOre
+  const monthlyGrossOre = monthlyTotalAmortOre + monthlyInterestOre;
+  const monthlyNetOre = monthlyGrossOre - monthlyTaxRefundOre;
+
+  const annualGrossOre = annualTotalAmortOre + annualInterestOre;
+  const annualNetOre = annualGrossOre - taxInfo.annualTaxRefundOre;
+
+  const milestones = simulateMilestones({
+    propertyOre,
+    loanOre,
+    grossIncomeOre,
+    extraMonthlyOre,
+    nyproduktionExempt,
+    startMonth
+  });
+
+  return {
+    propertyOre,
+    loanOre,
+    grossIncomeOre,
+    interestRateBps,
+    borrowers,
+    nyproduktionExempt,
+    extraMonthlyOre,
+    startMonth,
+    downPaymentOre,
+    downPaymentPct,
+    ltvPct,
+    dtiRatio,
+    isOverCap85,
+    isOver70,
+    isOver50,
+    isOverDti,
+    ltvRatePct: rates.ltvRatePct,
+    dtiRatePct: rates.dtiRatePct,
+    totalAmortRatePct: rates.totalPct,
+    baseAmortRatePct: rates.basePct,
+    rawLtvRatePct: rates.rawLtvRatePct,
+    rawDtiRatePct: rates.rawDtiRatePct,
+    monthlyMandatoryAmortOre,
+    annualMandatoryAmortOre,
+    extraMonthlyAmortOre: extraMonthlyOre,
+    annualExtraAmortOre,
+    monthlyTotalAmortOre,
+    annualTotalAmortOre,
+    monthlyInterestOre,
+    annualInterestOre,
+    taxCapOre: taxInfo.capOre,
+    interestWithinCapOre: taxInfo.withinCapOre,
+    interestAboveCapOre: taxInfo.aboveCapOre,
+    monthlyTaxRefundOre,
+    annualTaxRefundOre: taxInfo.annualTaxRefundOre,
+    monthlyGrossOre,
+    monthlyNetOre,
+    annualGrossOre,
+    annualNetOre,
+    milestones
+  };
+}
+
+const SEAmortCalc = Object.freeze({
+  LAW_META,
+  SE_AMORT_RULES,
+  parseIsoDateUtc,
+  isLawReviewOverdue,
+  addUtcMonths,
+  currentUtcYearMonth,
+  parseSekToOre,
+  parseRateToBps,
+  computeAnnualTaxRefundOre,
+  calculateAmortization
+});
+
+if (typeof window !== 'undefined') {
+  window.SEAmortCalc = SEAmortCalc;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    LAW_META,
+    SE_AMORT_RULES,
+    parseIsoDateUtc,
+    isLawReviewOverdue,
+    addUtcMonths,
+    currentUtcYearMonth,
+    parseSekToOre,
+    parseRateToBps,
+    computeAnnualTaxRefundOre,
+    calculateAmortization
+  };
+}
+</script>
+<script>
+'use strict';
+
+(() => {
+  const STORAGE_KEY = 'se-bolan-amortering.state.v1';
+  const LANG_KEY = 'se-bolan-amortering.language';
+  const SCHEMA_VERSION = 1;
+
+  const PRESETS = {
+    brf: {
+      propertySek: 3500000,
+      loanSek: 2800000,
+      incomeSek: 600000,
+      ratePct: 3.5,
+      borrowers: 1,
+      nyproduktionExempt: false,
+      extraMonthlySek: 0
+    },
+    villa: {
+      propertySek: 5000000,
+      loanSek: 3250000,
+      incomeSek: 900000,
+      ratePct: 3.4,
+      borrowers: 2,
+      nyproduktionExempt: false,
+      extraMonthlySek: 0
+    },
+    low: {
+      propertySek: 4200000,
+      loanSek: 1900000,
+      incomeSek: 720000,
+      ratePct: 3.2,
+      borrowers: 2,
+      nyproduktionExempt: false,
+      extraMonthlySek: 1000
+    }
+  };
+
+  const el = id => document.getElementById(id);
+  const calc = window.SEAmortCalc;
+
+  function defaultState() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      activePreset: 'brf',
+      propertySek: PRESETS.brf.propertySek,
+      loanSek: PRESETS.brf.loanSek,
+      incomeSek: PRESETS.brf.incomeSek,
+      ratePct: PRESETS.brf.ratePct,
+      borrowers: PRESETS.brf.borrowers,
+      nyproduktionExempt: false,
+      extraMonthlySek: 0,
+      startMonth: calc.currentUtcYearMonth()
+    };
+  }
+
+  function sanitizeState(raw) {
+    const base = defaultState();
+    if (!raw || typeof raw !== 'object') return base;
+    const clampInt = (v, max) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.min(max, Math.round(n)) : null;
+    };
+    const prop = clampInt(raw.propertySek, 100000000);
+    const loan = clampInt(raw.loanSek, 100000000);
+    const inc = clampInt(raw.incomeSek, 50000000);
+    const extra = clampInt(raw.extraMonthlySek, 1000000);
+    const rateNum = Number(raw.ratePct);
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      activePreset: typeof raw.activePreset === 'string' && PRESETS[raw.activePreset] ? raw.activePreset : '',
+      propertySek: prop ?? base.propertySek,
+      loanSek: loan ?? base.loanSek,
+      incomeSek: inc ?? base.incomeSek,
+      ratePct: Number.isFinite(rateNum) && rateNum >= 0 && rateNum <= 25 ? Math.round(rateNum * 100) / 100 : base.ratePct,
+      borrowers: raw.borrowers === 2 ? 2 : 1,
+      nyproduktionExempt: Boolean(raw.nyproduktionExempt),
+      extraMonthlySek: extra ?? 0,
+      startMonth: /^\d{4}-\d{2}$/.test(String(raw.startMonth ?? '')) ? raw.startMonth : base.startMonth
+    };
+  }
+
+  function parseHashParams() {
+    const h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return null;
+    const sp = new URLSearchParams(h);
+    if (!sp.has('p') && !sp.has('l')) return null;
+    return sanitizeState({
+      propertySek: sp.get('p'),
+      loanSek: sp.get('l'),
+      incomeSek: sp.get('i'),
+      ratePct: sp.get('r'),
+      borrowers: Number(sp.get('b')) === 2 ? 2 : 1,
+      nyproduktionExempt: sp.get('ny') === '1',
+      extraMonthlySek: sp.get('e') || 0,
+      startMonth: sp.get('m') || calc.currentUtcYearMonth()
+    });
+  }
+
+  function encodeHash(st) {
+    const sp = new URLSearchParams({
+      p: String(st.propertySek),
+      l: String(st.loanSek),
+      i: String(st.incomeSek),
+      r: String(st.ratePct),
+      b: String(st.borrowers)
+    });
+    if (st.nyproduktionExempt) sp.set('ny', '1');
+    if (st.extraMonthlySek > 0) sp.set('e', String(st.extraMonthlySek));
+    if (st.startMonth) sp.set('m', st.startMonth);
+    return '#' + sp.toString();
+  }
+
+  function loadState() {
+    const fromHash = parseHashParams();
+    if (fromHash) return fromHash;
+    try {
+      const raw = localStorage.getItem('archive:se-bolan-amortering:v001:' + STORAGE_KEY);
+      if (!raw) return defaultState();
+      return sanitizeState(JSON.parse(raw));
+    } catch {
+      return defaultState();
+    }
+  }
+
+  function saveState(st) {
+    try {
+      localStorage.setItem('archive:se-bolan-amortering:v001:' + STORAGE_KEY, JSON.stringify(st));
+    } catch {}
+  }
+
+  let state = loadState();
+  let undoSnapshot = null;
+  let toastTimer = 0;
+
+  const language = el('language');
+  const dialog = document.querySelector('dialog');
+  const toast = el('toast');
+  const toastText = el('toastText');
+  const toastUndo = el('toastUndo');
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem('archive:se-bolan-amortering:v001:' + LANG_KEY)); } catch {}
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  el('version').textContent = RELEASE;
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    language.add(new Option(text.name, code));
+  }
+
+  function formatNumber(n, decimals = 0, lang = currentLang()) {
+    const loc = lang === 'sv' ? 'sv-SE' : 'en-GB';
+    try {
+      return new Intl.NumberFormat(loc, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(n);
+    } catch {
+      return decimals ? Number(n).toFixed(decimals) : String(Math.round(n));
+    }
+  }
+
+  function formatSekFromOre(ore, lang = currentLang()) {
+    const sek = Math.round(ore / 100);
+    return `${formatNumber(sek, 0, lang)} kr`;
+  }
+
+  function formatInputInt(n, lang = currentLang()) {
+    if (!n) return '0';
+    return formatNumber(Math.round(n), 0, lang);
+  }
+
+  function formatRateInput(ratePct, lang = currentLang()) {
+    const s = Number(ratePct).toFixed(2).replace(/\.?0+$/, '');
+    return lang === 'sv' ? s.replace('.', ',') : s;
+  }
+
+  function showToast(message, options = {}) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toastText.textContent = String(message ?? '');
+    if (options.onUndo) {
+      undoSnapshot = options.onUndo;
+      toastUndo.hidden = false;
+    } else {
+      undoSnapshot = null;
+      toastUndo.hidden = true;
+    }
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      if (typeof toast.hidePopover === 'function') {
+        try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      }
+      undoSnapshot = null;
+      toastUndo.hidden = true;
+    }, options.onUndo ? 4500 : 1900);
+  }
+
+  toastUndo.onclick = () => {
+    if (!undoSnapshot) return;
+    const prev = undoSnapshot;
+    undoSnapshot = null;
+    toastUndo.hidden = true;
+    state = sanitizeState(prev);
+    saveState(state);
+    syncInputsFromState();
+    render();
+    showToast(messages[currentLang()].restored);
+  };
+
+  function syncInputsFromState() {
+    const lang = currentLang();
+    el('propertyInput').value = formatInputInt(state.propertySek, lang);
+    el('loanInput').value = formatInputInt(state.loanSek, lang);
+    el('incomeInput').value = formatInputInt(state.incomeSek, lang);
+    el('rateInput').value = formatRateInput(state.ratePct, lang);
+    el('extraAmortInput').value = state.extraMonthlySek ? formatInputInt(state.extraMonthlySek, lang) : '';
+    el('startMonthInput').value = state.startMonth || calc.currentUtcYearMonth();
+    el('nyproduktionCheck').checked = Boolean(state.nyproduktionExempt);
+    el('borrower1Btn').classList.toggle('is-selected', state.borrowers === 1);
+    el('borrower2Btn').classList.toggle('is-selected', state.borrowers === 2);
+    el('borrower1Btn').setAttribute('aria-pressed', String(state.borrowers === 1));
+    el('borrower2Btn').setAttribute('aria-pressed', String(state.borrowers === 2));
+    el('presetBrfBtn').classList.toggle('is-active', state.activePreset === 'brf');
+    el('presetVillaBtn').classList.toggle('is-active', state.activePreset === 'villa');
+    el('presetLowBtn').classList.toggle('is-active', state.activePreset === 'low');
+  }
+
+  function render() {
+    const lang = currentLang();
+    const isSv = lang === 'sv';
+
+    const res = calc.calculateAmortization({
+      propertyOre: state.propertySek * 100,
+      loanOre: state.loanSek * 100,
+      grossIncomeOre: state.incomeSek * 100,
+      interestRateBps: Math.round(state.ratePct * 100),
+      borrowers: state.borrowers,
+      nyproduktionExempt: state.nyproduktionExempt,
+      extraMonthlyOre: state.extraMonthlySek * 100,
+      startMonth: state.startMonth
+    });
+
+    // Review overdue yellow banner (R130/R196)
+    const overdue = calc.isLawReviewOverdue(calc.LAW_META, new Date());
+    el('lawReviewBanner').hidden = !overdue;
+
+    // Input hints
+    const propHint = el('propertyHint');
+    propHint.textContent = state.propertySek > 0
+      ? (isSv
+        ? `Kontantinsats: ${formatSekFromOre(res.downPaymentOre, lang)} (${formatNumber(res.downPaymentPct, 1, lang)}%)`
+        : `Down payment: ${formatSekFromOre(res.downPaymentOre, lang)} (${formatNumber(res.downPaymentPct, 1, lang)}%)`)
+      : '';
+
+    const loanHint = el('loanHint');
+    loanHint.className = 'field-hint tabular';
+    if (res.isOverCap85) {
+      loanHint.classList.add('is-danger');
+      loanHint.textContent = isSv
+        ? `Belåningsgrad ${formatNumber(res.ltvPct, 1, lang)}% överstiger bolånetak (85%)`
+        : `LTV ${formatNumber(res.ltvPct, 1, lang)}% exceeds Sweden's 85% mortgage cap`;
+    } else {
+      loanHint.textContent = isSv
+        ? `Belåningsgrad: ${formatNumber(res.ltvPct, 1, lang)}% · Krav: +${res.rawLtvRatePct}%`
+        : `LTV: ${formatNumber(res.ltvPct, 1, lang)}% · Rule: +${res.rawLtvRatePct}%`;
+    }
+
+    const incHint = el('incomeHint');
+    incHint.className = 'field-hint tabular';
+    const dtiText = Number.isFinite(res.dtiRatio) ? `${formatNumber(res.dtiRatio, 2, lang)}×` : '∞';
+    if (res.isOverDti && res.loanOre > 0) {
+      incHint.classList.add('is-warn');
+      incHint.textContent = isSv
+        ? `Skuldkvot ${dtiText} (> 4,5×) → +1% skärpt krav`
+        : `DTI ${dtiText} (> 4.5×) → +1% extra amortization`;
+    } else {
+      incHint.textContent = isSv
+        ? `Skuldkvot: ${dtiText} (gräns 4,5×)`
+        : `DTI: ${dtiText} (threshold 4.5×)`;
+    }
+
+    const rateHint = el('rateHint');
+    rateHint.textContent = isSv
+      ? `30% avdrag upp till ${formatNumber(Math.round(res.taxCapOre / 100), 0, lang)} kr/år`
+      : `30% relief up to ${formatNumber(Math.round(res.taxCapOre / 100), 0, lang)} SEK/yr`;
+
+    // Hero & Strip
+    const perYr = isSv ? '/ år' : '/ yr';
+    el('heroAmortRate').textContent = `${res.totalAmortRatePct}% ${perYr}`;
+    if (res.nyproduktionExempt) {
+      el('heroRateFormula').textContent = isSv
+        ? `Nyproduktion undantag (ordinarie ${res.baseAmortRatePct}%)`
+        : `New-build exempt (standard ${res.baseAmortRatePct}%)`;
+    } else {
+      el('heroRateFormula').textContent = isSv
+        ? `${res.ltvRatePct}% LTV + ${res.dtiRatePct}% skuldkvot · ${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mån`
+        : `${res.ltvRatePct}% LTV + ${res.dtiRatePct}% DTI · ${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mo`;
+    }
+
+    el('heroNetMonthly').textContent = formatSekFromOre(res.monthlyNetOre, lang);
+    el('heroGrossTax').textContent = isSv
+      ? `Brutto ${formatSekFromOre(res.monthlyGrossOre, lang)} − ${formatSekFromOre(res.monthlyTaxRefundOre, lang)} skatt`
+      : `Gross ${formatSekFromOre(res.monthlyGrossOre, lang)} − ${formatSekFromOre(res.monthlyTaxRefundOre, lang)} relief`;
+
+    el('stripAmort').textContent = `${res.totalAmortRatePct}% · ${formatSekFromOre(res.monthlyTotalAmortOre, lang)}`;
+    el('stripNet').textContent = formatSekFromOre(res.monthlyNetOre, lang);
+    const stripBadge = el('stripBadge');
+    stripBadge.textContent = `${formatNumber(res.ltvPct, 1, lang)}% · ${dtiText}`;
+    stripBadge.className = 'status-pill tabular ' + (res.totalAmortRatePct >= 3 || res.isOverCap85 ? 'is-danger' : res.totalAmortRatePct === 2 ? 'is-warn' : 'is-ok');
+
+    const capPill = el('capWarningPill');
+    if (res.isOverCap85) {
+      capPill.hidden = false;
+      capPill.textContent = isSv ? 'Över 85% bolånetak' : 'Above 85% cap';
+    } else if (res.nyproduktionExempt) {
+      capPill.hidden = false;
+      capPill.textContent = isSv ? 'Nyproduktion 5 år' : 'New build 5-yr exempt';
+    } else {
+      capPill.hidden = true;
+    }
+
+    // Threshold meters
+    const ltvWidth = Math.min(100, Math.max(0, res.ltvPct));
+    const ltvFill = el('ltvFill');
+    ltvFill.style.width = `${ltvWidth.toFixed(1)}%`;
+    ltvFill.className = 'meter-fill ' + (res.isOverCap85 ? 'is-danger' : res.isOver70 ? 'is-warn' : '');
+    el('ltvReading').textContent = `${formatNumber(res.ltvPct, 1, lang)}% · +${res.ltvRatePct}%`;
+
+    const dtiWidth = Number.isFinite(res.dtiRatio) ? Math.min(100, Math.max(0, (res.dtiRatio / 6) * 100)) : 100;
+    const dtiFill = el('dtiFill');
+    dtiFill.style.width = `${dtiWidth.toFixed(1)}%`;
+    dtiFill.className = 'meter-fill ' + (res.isOverDti && res.loanOre > 0 ? 'is-warn' : '');
+    el('dtiReading').textContent = `${dtiText} · +${res.dtiRatePct}%`;
+
+    // Breakdown table
+    el('mMandatory').textContent = formatSekFromOre(res.monthlyMandatoryAmortOre, lang);
+    el('aMandatory').textContent = formatSekFromOre(res.annualMandatoryAmortOre, lang);
+    el('extraRow').hidden = res.extraMonthlyAmortOre <= 0;
+    el('mExtra').textContent = formatSekFromOre(res.extraMonthlyAmortOre, lang);
+    el('aExtra').textContent = formatSekFromOre(res.annualExtraAmortOre, lang);
+    el('mInterest').textContent = formatSekFromOre(res.monthlyInterestOre, lang);
+    el('aInterest').textContent = formatSekFromOre(res.annualInterestOre, lang);
+    el('mTax').textContent = `−${formatSekFromOre(res.monthlyTaxRefundOre, lang)}`;
+    el('aTax').textContent = `−${formatSekFromOre(res.annualTaxRefundOre, lang)}`;
+    el('mNet').textContent = formatSekFromOre(res.monthlyNetOre, lang);
+    el('aNet').textContent = formatSekFromOre(res.annualNetOre, lang);
+
+    // Milestones
+    const fmtMilestone = (months, dateStr) => {
+      if (months === 0) return isSv ? 'Redan uppnådd' : 'Already reached';
+      if (months === null) return isSv ? '> 50 år' : '> 50 yrs';
+      const yrs = Math.floor(months / 12);
+      const rem = months % 12;
+      const dur = isSv
+        ? (yrs ? `${yrs} år ${rem} mån` : `${rem} mån`)
+        : (yrs ? `${yrs}y ${rem}m` : `${rem}m`);
+      return `${dur} (${dateStr})`;
+    };
+    el('ms70Val').textContent = fmtMilestone(res.milestones.monthsTo70, res.milestones.dateTo70);
+    el('ms50Val').textContent = fmtMilestone(res.milestones.monthsTo50, res.milestones.dateTo50);
+    el('ms5yrVal').textContent = `${formatSekFromOre(res.milestones.fiveYearLoanOre, lang)} (${formatNumber(res.milestones.fiveYearLtvPct, 1, lang)}%)`;
+
+    // Print meta
+    el('printMeta').textContent = isSv
+      ? `Bostad: ${formatSekFromOre(res.propertyOre, lang)} · Bolån: ${formatSekFromOre(res.loanOre, lang)} · Inkomst: ${formatSekFromOre(res.grossIncomeOre, lang)}/år · Ränta: ${formatRateInput(state.ratePct, lang)}%`
+      : `Property: ${formatSekFromOre(res.propertyOre, lang)} · Loan: ${formatSekFromOre(res.loanOre, lang)} · Income: ${formatSekFromOre(res.grossIncomeOre, lang)}/yr · Rate: ${formatRateInput(state.ratePct, lang)}%`;
+  }
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    const moreApps = el('moreApps');
+    if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'se-bolan-amortering', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    syncInputsFromState();
+    render();
+  }
+
+  function switchTab(tabName) {
+    const isInputs = tabName === 'inputs';
+    el('tabInputs').setAttribute('aria-selected', String(isInputs));
+    el('tabResults').setAttribute('aria-selected', String(!isInputs));
+    el('panelInputs').classList.toggle('is-active', isInputs);
+    el('panelResults').classList.toggle('is-active', !isInputs);
+  }
+
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    state = {
+      ...state,
+      activePreset: key,
+      propertySek: p.propertySek,
+      loanSek: p.loanSek,
+      incomeSek: p.incomeSek,
+      ratePct: p.ratePct,
+      borrowers: p.borrowers,
+      nyproduktionExempt: p.nyproduktionExempt,
+      extraMonthlySek: p.extraMonthlySek
+    };
+    saveState(state);
+    syncInputsFromState();
+    render();
+    showToast(messages[currentLang()].presetApplied);
+  }
+
+  function bindInputs() {
+    const onMoneyInput = (inputId, fieldKey) => {
+      el(inputId).oninput = e => {
+        const ore = calc.parseSekToOre(e.target.value);
+        state[fieldKey] = Math.round(ore / 100);
+        state.activePreset = '';
+        saveState(state);
+        render();
+      };
+      el(inputId).onblur = () => syncInputsFromState();
+    };
+
+    onMoneyInput('propertyInput', 'propertySek');
+    onMoneyInput('loanInput', 'loanSek');
+    onMoneyInput('incomeInput', 'incomeSek');
+    onMoneyInput('extraAmortInput', 'extraMonthlySek');
+
+    el('rateInput').oninput = e => {
+      const bps = calc.parseRateToBps(e.target.value);
+      state.ratePct = bps / 100;
+      state.activePreset = '';
+      saveState(state);
+      render();
+    };
+    el('rateInput').onblur = () => syncInputsFromState();
+
+    el('startMonthInput').onchange = e => {
+      if (/^\d{4}-\d{2}$/.test(e.target.value)) {
+        state.startMonth = e.target.value;
+        saveState(state);
+        render();
+      }
+    };
+
+    el('nyproduktionCheck').onchange = e => {
+      state.nyproduktionExempt = e.target.checked;
+      state.activePreset = '';
+      saveState(state);
+      render();
+    };
+
+    el('borrower1Btn').onclick = () => {
+      state.borrowers = 1;
+      state.activePreset = '';
+      saveState(state);
+      syncInputsFromState();
+      render();
+    };
+    el('borrower2Btn').onclick = () => {
+      state.borrowers = 2;
+      state.activePreset = '';
+      saveState(state);
+      syncInputsFromState();
+      render();
+    };
+
+    el('presetBrfBtn').onclick = () => applyPreset('brf');
+    el('presetVillaBtn').onclick = () => applyPreset('villa');
+    el('presetLowBtn').onclick = () => applyPreset('low');
+
+    el('resetBtn').onclick = () => {
+      const prev = { ...state };
+      state = defaultState();
+      saveState(state);
+      syncInputsFromState();
+      render();
+      showToast(messages[currentLang()].resetDone, { onUndo: prev });
+    };
+
+    el('tabInputs').onclick = () => switchTab('inputs');
+    el('tabResults').onclick = () => switchTab('results');
+    el('mobileToResultsBtn').onclick = () => switchTab('results');
+    el('printBtn').onclick = () => window.print();
+  }
+
+  async function shareScenario() {
+    const lang = currentLang();
+    const t = messages[lang];
+    const res = calc.calculateAmortization({
+      propertyOre: state.propertySek * 100,
+      loanOre: state.loanSek * 100,
+      grossIncomeOre: state.incomeSek * 100,
+      interestRateBps: Math.round(state.ratePct * 100),
+      borrowers: state.borrowers,
+      nyproduktionExempt: state.nyproduktionExempt,
+      extraMonthlyOre: state.extraMonthlySek * 100,
+      startMonth: state.startMonth
+    });
+    const hash = encodeHash(state);
+    const url = /^https?:$/.test(location.protocol)
+      ? location.origin + location.pathname + hash
+      : '';
+    const line = lang === 'sv'
+      ? `SE Amorteringskrav: ${res.totalAmortRatePct}% (${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mån) · Netto ${formatSekFromOre(res.monthlyNetOre, lang)}/mån · LTV ${formatNumber(res.ltvPct, 1, lang)}%`
+      : `SE Amorteringskrav: ${res.totalAmortRatePct}% (${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mo) · Net ${formatSekFromOre(res.monthlyNetOre, lang)}/mo · LTV ${formatNumber(res.ltvPct, 1, lang)}%`;
+    const summary = url ? `${line} — ${url}` : line;
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title: t.appTitle, text: line, url } : { title: t.appTitle, text: line });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem('archive:se-bolan-amortering:v001:' + LANG_KEY, choice);
+      else localStorage.removeItem('archive:se-bolan-amortering:v001:' + LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+
+  window.addEventListener('languagechange', () => {
+    if (!choice) translate();
+  });
+
+  el('help').onclick = () => dialog.showModal();
+  el('shareBtn').onclick = shareScenario;
+  el('mobileShareBtn').onclick = shareScenario;
+
+  el('fatalRecoverBtn').onclick = () => {
+    try { localStorage.removeItem('archive:se-bolan-amortering:v001:' + STORAGE_KEY); } catch {}
+    state = defaultState();
+    el('fatalBanner').hidden = true;
+    syncInputsFromState();
+    render();
+  };
+
+  window.addEventListener('error', () => {
+    el('fatalBanner').hidden = false;
+  });
+
+  bindInputs();
+  translate();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'se-bolan-amortering-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

@@ -907,3 +907,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+#loanType { min-height: 44px; max-width: 100%; width: 100%; font: inherit; color: inherit; background: transparent; padding-inline: 8px; border: 1px solid currentColor; border-radius: 9px }
+.missing-input :is(#panelResults,.field-hint,.mobile-kpi-strip,.print-head) { display: none !important }
+#entryError { color: #8a3018; background: #fff1dd; padding: .625rem; border-radius: .5rem }
+[aria-invalid="true"] { outline: 2px solid #ac3d1c }

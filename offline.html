@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Sweden mortgage amortization calculator (Amorteringskrav: 1% >50% LTV, 2% >70% LTV, +1% >4.5x income) with 30%/21% interest tax relief (Ränteavdrag). 100% local & offline.">
+  <meta name="description" content="Sweden mortgage amortization calculator (Amorteringskrav: 1% >50% LTV, 2% >70% LTV, purchase 90%, top-up 80%) with 30%/21% interest tax relief (Ränteavdrag). 100% local & offline.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SE Amorteringskrav Calc">
   <meta property="og:description" content="Calculate Swedish Finansinspektionen mortgage amortization (1%/2%/+1%) and 30%/21% Skatteverket interest deduction offline.">
@@ -921,6 +921,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+#loanType { min-height: 44px; max-width: 100%; width: 100%; font: inherit; color: inherit; background: transparent; padding-inline: 8px; border: 1px solid currentColor; border-radius: 9px }
+.missing-input :is(#panelResults,.field-hint,.mobile-kpi-strip,.print-head) { display: none !important }
+#entryError { color: #8a3018; background: #fff1dd; padding: .625rem; border-radius: .5rem }
+[aria-invalid="true"] { outline: 2px solid #ac3d1c }
 </style>
 </head>
 <body>
@@ -956,10 +961,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">2. Breakdown &amp; Plan</button>
     </nav>
 
+    <p id="entryError" role="alert" hidden></p>
     <div class="mobile-kpi-strip" aria-live="polite">
       <div class="strip-cell">
         <span class="strip-label" data-text="stripAmortLabel">Amortization</span>
-        <strong id="stripAmort" class="tabular" dir="ltr">3% · 7,000 kr</strong>
+        <strong id="stripAmort" class="tabular" dir="ltr">2% · 4,667 kr</strong>
       </div>
       <div class="strip-cell">
         <span class="strip-label" data-text="stripNetLabel">Net cost / mo</span>
@@ -984,6 +990,16 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </div>
 
           <div class="fields-grid">
+            <label class="field">
+              <span class="field-label" data-text="loanPurpose">Loan purpose</span>
+              <select id="loanType"><option value="purchase" data-text="newPurchase">Purchase</option><option value="extension" data-text="extension">Top-up</option></select>
+            </label>
+            <label class="field">
+                  <span class="field-label" data-text="labelStartMonth">Start month (projection)</span>
+                  <div class="input-box">
+                    <input id="startMonthInput" min="2018-03" max="2100-12" required type="month" size="1" dir="ltr">
+                  </div>
+                </label>
             <label class="field">
               <span class="field-label" data-text="labelProperty">Property value (SEK)</span>
               <div class="input-box">
@@ -1035,7 +1051,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
               <label class="check-row">
                 <input id="nyproduktionCheck" type="checkbox">
-                <span data-text="nyproduktionLabel">New build (5-yr amortization exemption, FFFS 2016:16 11 §)</span>
+                <span data-text="nyproduktionLabel">New build (5-yr amortization exemption, SFS 2026:226 §10)</span>
               </label>
 
               <div class="fields-grid">
@@ -1046,12 +1062,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
                     <span class="unit">kr</span>
                   </div>
                 </label>
-                <label class="field">
-                  <span class="field-label" data-text="labelStartMonth">Start month (projection)</span>
-                  <div class="input-box">
-                    <input id="startMonthInput" type="month" size="1" dir="ltr">
-                  </div>
-                </label>
+
               </div>
             </div>
           </details>
@@ -1079,7 +1090,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <div class="verdict-hero">
             <div class="hero-metric">
               <span class="hero-sub" data-text="verdictRateLabel">Mandatory amortization</span>
-              <strong id="heroAmortRate" class="hero-val tabular" dir="ltr">3% / yr</strong>
+              <strong id="heroAmortRate" class="hero-val tabular" dir="ltr">2% / yr</strong>
               <small id="heroRateFormula" class="hero-formula tabular" dir="ltr"></small>
             </div>
             <div class="hero-metric hero-metric-right">
@@ -1108,7 +1119,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         </div>
 
         <div class="card meters-card">
-          <h2 class="card-title" data-text="metersTitle">Thresholds (FFFS 2016:16 &amp; 2018:3)</h2>
+          <h2 class="card-title" data-text="metersTitle">Thresholds (SFS 2026:226)</h2>
           <div class="meter-block">
             <div class="meter-head">
               <span data-text="ltvLabel">Loan-to-Value (LTV)</span>
@@ -1118,20 +1129,20 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               <div id="ltvFill" class="meter-fill"></div>
               <span class="tick" style="left:50%"></span>
               <span class="tick" style="left:70%"></span>
-              <span class="tick tick-cap" style="left:85%"></span>
+              <span class="tick tick-cap" style="left:90%"></span>
             </div>
             <div class="meter-scale tabular" dir="ltr">
               <span>0%</span>
               <span style="left:50%">50%</span>
               <span style="left:70%">70%</span>
-              <span style="left:85%">85%</span>
+              <span id="capLabel" style="left:90%">90%</span>
             </div>
           </div>
 
           <div class="meter-block">
             <div class="meter-head">
               <span data-text="dtiLabel">Debt-to-Income (DTI)</span>
-              <strong id="dtiReading" class="tabular" dir="ltr">4.67× · +1%</strong>
+              <strong id="dtiReading" class="tabular" dir="ltr">4.67× · +0%</strong>
             </div>
             <div class="meter-track" aria-hidden="true">
               <div id="dtiFill" class="meter-fill"></div>
@@ -1139,7 +1150,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             </div>
             <div class="meter-scale tabular" dir="ltr">
               <span>0×</span>
-              <span style="left:75%">4.5× (+1%)</span>
+              <span style="left:75%">4.5×</span>
               <span>6×</span>
             </div>
           </div>
@@ -1194,7 +1205,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </div>
         </div>
 
-        <p class="disclaimer" data-text="disclaimer">For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) &amp; Skatteverket.</p>
+        <p class="disclaimer" data-text="disclaimer">For local calculation and reference only · Not formal legal, tax, or financial advice · SFS 2026:226 &amp; Skatteverket.</p>
       </section>
     </div>
   </main>
@@ -1254,7 +1265,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1320,16 +1331,17 @@ const messages = {
     "borrowersLabel": "Antal låntagare (ränteavdrag)",
     "borrower1": "1 låntagare (100k)",
     "borrower2": "2 låntagare (200k)",
-    "nyproduktionLabel": "Nyproduktion (5 års amorteringsundantag, FFFS 2016:16 11 §)",
+    "nyproduktionLabel": "Nyproduktion · godkänt undantag i 5 år",
     "labelExtraAmort": "Extra amortering (kr/mån)",
-    "labelStartMonth": "Startmånad (prognos)",
+    "loanPurpose": "Lånetyp", "newPurchase": "Köp", "extension": "Tilläggslån",
+    "labelStartMonth": "Lånemånad",
     "verdictEyebrow": "MÅNATLIGT KRAV & KOSTNAD",
     "verdictRateLabel": "Obligatorisk amortering",
     "verdictNetLabel": "Nettokostnad / mån",
     "verdictGrossLabel": "Brutto / mån",
     "verdictTaxLabel": "Ränteavdrag / mån",
     "printBtn": "Skriv ut A4",
-    "metersTitle": "Gränsvärden (FFFS 2016:16 & 2018:3)",
+    "metersTitle": "Gränsvärden",
     "ltvLabel": "Belåningsgrad (LTV)",
     "dtiLabel": "Skuldkvot (DTI)",
     "breakdownTitle": "Månads- & årsöversikt",
@@ -1345,12 +1357,12 @@ const messages = {
     "ms70Label": "Når 70% belåning (1%)",
     "ms50Label": "Når 50% belåning (0%)",
     "ms5yrLabel": "Om 5 år (omvärdering)",
-    "disclaimer": "Endast för lokal beräkning och vägledning · Ej formell juridisk, skattemässig eller finansiell rådgivning · Regelverk 2025–2026: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) & Skatteverket.",
+    "disclaimer": "Endast för lokal beräkning och vägledning · Ej formell juridisk, skattemässig eller finansiell rådgivning · Regelverk 2025–2026: SFS 2026:226 & Skatteverket.",
     "guideTitle": "Svenska amorteringsregler & ränteavdrag",
-    "guideP1": "Belåningsgrad (LTV): Över 70% kräver 2% amortering per år; över 50% till och med 70% kräver 1%; upp till 50% kräver 0%. Maxbelåning (bolånetak) är 85%.",
-    "guideP2": "Skärpt amorteringskrav (skuldkvot): Om totala bolån överstiger 4,5× hushållets bruttoårsinkomst tillkommer +1% amortering per år (totalt upp till 3%).",
+    "guideP1": "Över 50 % krävs 1 % per år, över 70 % krävs 2 %. Från 1 april 2026 är taket 90 % vid köp och 80 % vid tilläggslån. Ange totalt lån efter höjning.",
+    "guideP2": "Tidigare modell från mars 2018: tak 85 %, +1 % över 4,5 gånger inkomsten. Äldre avtal ändras inte automatiskt. Kontakta banken. Beräkningen antar att lånet är högsta kreditbeloppet sedan värderingen.",
     "guideP3": "Ränteavdrag för bolån: 30% skattereduktion på räntekostnad upp till 100 000 kr per låntagare och år, samt 21% däröver. All beräkning sker lokalt utan uppladdning.",
-    "guideAuthority": "Källa: Finansinspektionen (fi.se) & Skatteverket (skatteverket.se)",
+    "guideAuthority": "Lag (2026:226) · Sveriges riksdag",
     "printTitle": "Svensk Bolånekalkyl — Amorteringskrav & Ränteavdrag",
     "fatalMessage": "Ett oväntat fel uppstod. Dina siffror stannar lokalt.",
     "fatalRecover": "Återställ sparade inställningar"
@@ -1414,16 +1426,17 @@ const messages = {
     "borrowersLabel": "Borrowers (interest deduction cap)",
     "borrower1": "1 borrower (100k)",
     "borrower2": "2 borrowers (200k)",
-    "nyproduktionLabel": "New build (5-yr amortization exemption, FFFS 2016:16 11 §)",
+    "nyproduktionLabel": "New build · 5-year exemption granted",
     "labelExtraAmort": "Extra amortization (SEK/mo)",
-    "labelStartMonth": "Start month (projection)",
+    "loanPurpose": "Loan purpose", "newPurchase": "Purchase", "extension": "Top-up",
+    "labelStartMonth": "Loan month",
     "verdictEyebrow": "MONTHLY REQUIREMENT & COST",
     "verdictRateLabel": "Mandatory amortization",
     "verdictNetLabel": "Net monthly cost",
     "verdictGrossLabel": "Gross / mo",
     "verdictTaxLabel": "Tax relief / mo",
     "printBtn": "Print A4",
-    "metersTitle": "Thresholds (FFFS 2016:16 & 2018:3)",
+    "metersTitle": "Thresholds",
     "ltvLabel": "Loan-to-Value (LTV)",
     "dtiLabel": "Debt-to-Income (DTI)",
     "breakdownTitle": "Monthly & annual breakdown",
@@ -1439,12 +1452,12 @@ const messages = {
     "ms70Label": "Reaches 70% LTV (1%)",
     "ms50Label": "Reaches 50% LTV (0%)",
     "ms5yrLabel": "5-year revaluation",
-    "disclaimer": "For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) & Skatteverket.",
+    "disclaimer": "For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: SFS 2026:226 & Skatteverket.",
     "guideTitle": "Swedish Amortization Rules & Tax Relief",
-    "guideP1": "Loan-to-Value (LTV): Above 70% requires 2%/yr amortization; >50% to 70% requires 1%/yr; ≤50% requires 0%. Sweden's mortgage cap (bolånetak) is 85%.",
-    "guideP2": "Debt-to-Income (DTI) rule: If total mortgage exceeds 4.5× gross annual household income, an extra +1%/yr applies (up to 3% total).",
+    "guideP1": "Over 50% LTV requires 1% yearly, over 70% requires 2%. From 1 April 2026 the cap is 90% for purchases and 80% for top-ups. Enter total debt after the increase.",
+    "guideP2": "March 2018–March 2026 model: 85% cap and +1% above 4.5× income. Existing contracts require bank agreement to change. Assumes the entered loan is the highest balance since valuation.",
     "guideP3": "Mortgage interest tax relief (ränteavdrag): 30% deduction on interest up to 100,000 SEK/yr per borrower, and 21% above that cap. All data stays 100% local.",
-    "guideAuthority": "Source: Finansinspektionen (fi.se) & Skatteverket (skatteverket.se)",
+    "guideAuthority": "Swedish Parliament · Act 2026:226",
     "printTitle": "Swedish Mortgage Calculation — Amortization & Tax Relief",
     "fatalMessage": "An unexpected error occurred. Your numbers stay local.",
     "fatalRecover": "Reset saved settings"
@@ -1473,20 +1486,20 @@ if (typeof module !== 'undefined' && module.exports) {
 <script>
 'use strict';
 
-// (A) Region-locked SE mortgage rules: Finansinspektionen (FFFS 2016:16 / 2018:3) & Skatteverket.
+// (A) Region-locked SE mortgage rules: SFS 2026:226 & Skatteverket.
 const LAW_META = Object.freeze({
   region: 'SE',
   taxYear: '2025-2026',
-  effectiveFrom: '2018-03-01',
+  effectiveFrom: '2026-04-01',
   reviewDue: '2027-01-01',
-  authority: 'Finansinspektionen (FFFS 2016:16 / 2018:3) & Skatteverket',
-  officialUrl: 'https://www.fi.se/en/our-registers/amortisation-requirements/'
+  authority: 'SFS 2026:226 & Skatteverket',
+  officialUrl: 'https://data.riksdagen.se/dokument/sfs-2026-226.html'
 });
 
 const SE_AMORT_RULES = Object.freeze({
   ltvMidPct: 50,
   ltvHighPct: 70,
-  ltvCapPct: 85,
+  purchaseCap: 90, extensionCap: 80, historicCap: 85,
   dtiLimitX100: 450, // 4.50x gross annual income
   taxRateLowPct: 30,
   taxRateHighPct: 21,
@@ -1593,9 +1606,9 @@ function computeAnnualTaxRefundOre(annualInterestOre, borrowers) {
   };
 }
 
-function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt) {
+function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt, historic) {
   if (loanOre <= 0 || propertyOre <= 0) {
-    return { ltvRatePct: 0, dtiRatePct: 0, totalPct: 0, basePct: 0 };
+    return { ltvRatePct: 0, dtiRatePct: 0, totalPct: 0, basePct: 0, rawLtvRatePct: 0, rawDtiRatePct: 0 };
   }
   // Exact integer cross-multiplication avoids floating-point boundary drift at 50.0% / 70.0% / 4.50x.
   const isOver70 = loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvHighPct;
@@ -1605,7 +1618,7 @@ function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt) 
   const isOverDti = grossIncomeOre > 0
     ? (loanOre * 10 > grossIncomeOre * 45)
     : true;
-  const dtiRatePct = isOverDti ? 1 : 0;
+  const dtiRatePct = historic && isOverDti ? 1 : 0;
   const basePct = ltvRatePct + dtiRatePct;
 
   return {
@@ -1624,7 +1637,8 @@ function simulateMilestones({
   grossIncomeOre,
   extraMonthlyOre,
   nyproduktionExempt,
-  startMonth
+  startMonth,
+  historic
 }) {
   if (loanOre <= 0 || propertyOre <= 0) {
     return {
@@ -1647,7 +1661,7 @@ function simulateMilestones({
   // Simulate month by month (up to 600 months = 50 years) respecting FI step-down rules.
   for (let m = 1; m <= 600; m++) {
     const exemptNow = nyproduktionExempt && m <= 60;
-    const rates = rateForState(bal, propertyOre, grossIncomeOre, exemptNow);
+    const rates = rateForState(bal, propertyOre, grossIncomeOre, exemptNow, historic);
     // Mandatory amortization is calculated on the original loan base (amorteringsgrundande skuld),
     // while rate steps down when LTV crosses 70% / 50%.
     const mandatoryMonthly = Math.round((loanOre * rates.totalPct) / 1200);
@@ -1681,33 +1695,49 @@ function calculateAmortization(rawInput = {}) {
   const borrowers = rawInput.borrowers === 2 ? 2 : 1;
   const nyproduktionExempt = Boolean(rawInput.nyproduktionExempt);
   const extraMonthlyOre = Math.max(0, Math.round(rawInput.extraMonthlyOre ?? 0));
-  const startMonth = /^\d{4}-\d{2}$/.test(String(rawInput.startMonth ?? ''))
-    ? rawInput.startMonth
-    : currentUtcYearMonth();
+  const startMonth = rawInput.startMonth ?? currentUtcYearMonth();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth) || startMonth < '2018-03' || startMonth > '2100-12') {
+    return { invalidMonth: true };
+  }
 
   const ltvPct = propertyOre > 0 ? (loanOre / propertyOre) * 100 : 0;
   const downPaymentOre = Math.max(0, propertyOre - loanOre);
   const downPaymentPct = propertyOre > 0 ? (downPaymentOre / propertyOre) * 100 : 0;
   const dtiRatio = grossIncomeOre > 0 ? (loanOre / grossIncomeOre) : (loanOre > 0 ? Infinity : 0);
 
-  const isOverCap85 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvCapPct);
+  const historic = startMonth < LAW_META.effectiveFrom.slice(0,7);
+  const capPct = historic ? SE_AMORT_RULES.historicCap
+    : rawInput.loanType === 'extension' ? SE_AMORT_RULES.extensionCap : SE_AMORT_RULES.purchaseCap;
+  const isOverCap = propertyOre > 0 && loanOre * 100 > propertyOre * capPct;
   const isOver70 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvHighPct);
   const isOver50 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvMidPct);
-  const isOverDti = loanOre > 0 && (grossIncomeOre > 0 ? (loanOre * 10 > grossIncomeOre * 45) : true);
+  const isOverDti = historic && loanOre > 0 && (grossIncomeOre > 0 ? (loanOre * 10 > grossIncomeOre * 45) : true);
 
-  const rates = rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt);
+  const rates = rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt, historic);
 
   const monthlyMandatoryAmortOre = Math.round((loanOre * rates.totalPct) / 1200);
-  const annualMandatoryAmortOre = monthlyMandatoryAmortOre * 12;
-  const annualExtraAmortOre = extraMonthlyOre * 12;
-  const monthlyTotalAmortOre = monthlyMandatoryAmortOre + extraMonthlyOre;
+  const extraMonthlyAmortOre = Math.min(extraMonthlyOre, loanOre - monthlyMandatoryAmortOre);
+  const monthlyTotalAmortOre = monthlyMandatoryAmortOre + extraMonthlyAmortOre;
+  let annualMandatoryAmortOre = 0;
+  let annualExtraAmortOre = 0;
+  let interestBasis = 0;
+  let balance = loanOre;
+  // A final partial instalment settles the debt. No later interest or payment accrues.
+  for (let month = 0; month < 12 && balance > 0; month++) {
+    interestBasis += balance;
+    const step = rateForState(balance, propertyOre, grossIncomeOre, nyproduktionExempt, historic);
+    const principal = Math.min(balance, Math.round(loanOre * step.totalPct / 1200));
+    const extra = Math.min(balance - principal, extraMonthlyOre);
+    annualMandatoryAmortOre += principal;
+    annualExtraAmortOre += extra;
+    balance -= principal + extra;
+  }
   const annualTotalAmortOre = annualMandatoryAmortOre + annualExtraAmortOre;
-
-  const annualInterestOre = Math.round((loanOre * interestRateBps) / 10000);
-  const monthlyInterestOre = Math.round(annualInterestOre / 12);
+  const annualInterestOre = Math.round(interestBasis * interestRateBps / 120000);
+  const monthlyInterestOre = Math.round(loanOre * interestRateBps / 120000);
 
   const taxInfo = computeAnnualTaxRefundOre(annualInterestOre, borrowers);
-  const monthlyTaxRefundOre = Math.round(taxInfo.annualTaxRefundOre / 12);
+  const monthlyTaxRefundOre = Math.round(computeAnnualTaxRefundOre(monthlyInterestOre * 12, borrowers).annualTaxRefundOre / 12);
 
   // Exact integer conservation: monthlyNetOre + monthlyTaxRefundOre === monthlyGrossOre
   const monthlyGrossOre = monthlyTotalAmortOre + monthlyInterestOre;
@@ -1722,7 +1752,8 @@ function calculateAmortization(rawInput = {}) {
     grossIncomeOre,
     extraMonthlyOre,
     nyproduktionExempt,
-    startMonth
+    startMonth,
+    historic
   });
 
   return {
@@ -1738,7 +1769,7 @@ function calculateAmortization(rawInput = {}) {
     downPaymentPct,
     ltvPct,
     dtiRatio,
-    isOverCap85,
+    isOverCap, capPct, historic,
     isOver70,
     isOver50,
     isOverDti,
@@ -1750,7 +1781,7 @@ function calculateAmortization(rawInput = {}) {
     rawDtiRatePct: rates.rawDtiRatePct,
     monthlyMandatoryAmortOre,
     annualMandatoryAmortOre,
-    extraMonthlyAmortOre: extraMonthlyOre,
+    extraMonthlyAmortOre,
     annualExtraAmortOre,
     monthlyTotalAmortOre,
     annualTotalAmortOre,
@@ -1852,6 +1883,7 @@ if (typeof module !== 'undefined' && module.exports) {
       borrowers: PRESETS.brf.borrowers,
       nyproduktionExempt: false,
       extraMonthlySek: 0,
+      loanType: 'purchase',
       startMonth: calc.currentUtcYearMonth()
     };
   }
@@ -1878,7 +1910,9 @@ if (typeof module !== 'undefined' && module.exports) {
       borrowers: raw.borrowers === 2 ? 2 : 1,
       nyproduktionExempt: Boolean(raw.nyproduktionExempt),
       extraMonthlySek: extra ?? 0,
-      startMonth: /^\d{4}-\d{2}$/.test(String(raw.startMonth ?? '')) ? raw.startMonth : base.startMonth
+      loanType: raw.loanType === 'extension' ? 'extension' : 'purchase',
+      drafts: raw.drafts && typeof raw.drafts === 'object' ? raw.drafts : {},
+      startMonth: raw.startMonth ?? base.startMonth
     };
   }
 
@@ -1895,7 +1929,8 @@ if (typeof module !== 'undefined' && module.exports) {
       borrowers: Number(sp.get('b')) === 2 ? 2 : 1,
       nyproduktionExempt: sp.get('ny') === '1',
       extraMonthlySek: sp.get('e') || 0,
-      startMonth: sp.get('m') || calc.currentUtcYearMonth()
+      loanType: sp.get('purpose'),
+      startMonth: sp.get('m') ?? calc.currentUtcYearMonth()
     });
   }
 
@@ -1909,6 +1944,7 @@ if (typeof module !== 'undefined' && module.exports) {
     });
     if (st.nyproduktionExempt) sp.set('ny', '1');
     if (st.extraMonthlySek > 0) sp.set('e', String(st.extraMonthlySek));
+    sp.set('purpose', st.loanType);
     if (st.startMonth) sp.set('m', st.startMonth);
     return '#' + sp.toString();
   }
@@ -2026,7 +2062,11 @@ if (typeof module !== 'undefined' && module.exports) {
     el('incomeInput').value = formatInputInt(state.incomeSek, lang);
     el('rateInput').value = formatRateInput(state.ratePct, lang);
     el('extraAmortInput').value = state.extraMonthlySek ? formatInputInt(state.extraMonthlySek, lang) : '';
-    el('startMonthInput').value = state.startMonth || calc.currentUtcYearMonth();
+    el('loanType').value = state.loanType;
+    el('startMonthInput').value = state.startMonth;
+    for (const id of ['propertyInput','loanInput','incomeInput','rateInput','extraAmortInput']) {
+      if (Object.hasOwn(state.drafts || {}, id)) el(id).value = state.drafts[id];
+    }
     el('nyproduktionCheck').checked = Boolean(state.nyproduktionExempt);
     el('borrower1Btn').classList.toggle('is-selected', state.borrowers === 1);
     el('borrower2Btn').classList.toggle('is-selected', state.borrowers === 2);
@@ -2049,6 +2089,7 @@ if (typeof module !== 'undefined' && module.exports) {
       borrowers: state.borrowers,
       nyproduktionExempt: state.nyproduktionExempt,
       extraMonthlyOre: state.extraMonthlySek * 100,
+      loanType: state.loanType,
       startMonth: state.startMonth
     });
 
@@ -2056,6 +2097,19 @@ if (typeof module !== 'undefined' && module.exports) {
     const overdue = calc.isLawReviewOverdue(calc.LAW_META, new Date());
     el('lawReviewBanner').hidden = !overdue;
 
+    const fields = ['propertyInput','loanInput','incomeInput','rateInput','extraAmortInput'];
+    for (const id of fields) el(id).setAttribute('aria-invalid', String(Object.hasOwn(state.drafts || {}, id) || (id === 'propertyInput' && !state.propertySek)));
+    el('startMonthInput').setAttribute('aria-invalid', String(!!res.invalidMonth));
+    const invalid = Boolean(res.invalidMonth || !state.propertySek || Object.keys(state.drafts || {}).length);
+    document.body.classList.toggle('missing-input', invalid);
+    for (const id of ['printBtn','shareBtn','mobileShareBtn','tabResults','mobileToResultsBtn']) el(id).disabled = invalid;
+    el('entryError').hidden = !invalid;
+    if (invalid) {
+      el('entryError').textContent = res.invalidMonth
+        ? (isSv ? 'Välj lånemånad' : 'Select a loan month') + ' · 2018-03 – 2100-12'
+        : (isSv ? 'Kontrollera markerade värden. Bostadsvärde måste vara positivt.' : 'Check highlighted fields. Property value must be positive.');
+      return;
+    }
     // Input hints
     const propHint = el('propertyHint');
     propHint.textContent = state.propertySek > 0
@@ -2066,11 +2120,14 @@ if (typeof module !== 'undefined' && module.exports) {
 
     const loanHint = el('loanHint');
     loanHint.className = 'field-hint tabular';
-    if (res.isOverCap85) {
+    el('capLabel').textContent = res.capPct + '%';
+    el('capLabel').style.left = res.capPct + '%';
+    document.querySelector('.tick-cap').style.left = res.capPct + '%';
+    if (res.isOverCap) {
       loanHint.classList.add('is-danger');
       loanHint.textContent = isSv
-        ? `Belåningsgrad ${formatNumber(res.ltvPct, 1, lang)}% överstiger bolånetak (85%)`
-        : `LTV ${formatNumber(res.ltvPct, 1, lang)}% exceeds Sweden's 85% mortgage cap`;
+        ? `Belåningsgrad ${formatNumber(res.ltvPct, 1, lang)}% överstiger bolånetak (${res.capPct}%)`
+        : `LTV ${formatNumber(res.ltvPct, 1, lang)}% exceeds Sweden's ${res.capPct}% mortgage cap`;
     } else {
       loanHint.textContent = isSv
         ? `Belåningsgrad: ${formatNumber(res.ltvPct, 1, lang)}% · Krav: +${res.rawLtvRatePct}%`
@@ -2080,7 +2137,9 @@ if (typeof module !== 'undefined' && module.exports) {
     const incHint = el('incomeHint');
     incHint.className = 'field-hint tabular';
     const dtiText = Number.isFinite(res.dtiRatio) ? `${formatNumber(res.dtiRatio, 2, lang)}×` : '∞';
-    if (res.isOverDti && res.loanOre > 0) {
+    if (!res.historic) {
+      incHint.textContent = (isSv ? 'Skuldkvot ' : 'DTI ') + dtiText + (isSv ? ' · Inget tillägg' : ' · No surcharge');
+    } else if (res.isOverDti && res.loanOre > 0) {
       incHint.classList.add('is-warn');
       incHint.textContent = isSv
         ? `Skuldkvot ${dtiText} (> 4,5×) → +1% skärpt krav`
@@ -2118,12 +2177,12 @@ if (typeof module !== 'undefined' && module.exports) {
     el('stripNet').textContent = formatSekFromOre(res.monthlyNetOre, lang);
     const stripBadge = el('stripBadge');
     stripBadge.textContent = `${formatNumber(res.ltvPct, 1, lang)}% · ${dtiText}`;
-    stripBadge.className = 'status-pill tabular ' + (res.totalAmortRatePct >= 3 || res.isOverCap85 ? 'is-danger' : res.totalAmortRatePct === 2 ? 'is-warn' : 'is-ok');
+    stripBadge.className = 'status-pill tabular ' + (res.totalAmortRatePct >= 3 || res.isOverCap ? 'is-danger' : res.totalAmortRatePct === 2 ? 'is-warn' : 'is-ok');
 
     const capPill = el('capWarningPill');
-    if (res.isOverCap85) {
+    if (res.isOverCap) {
       capPill.hidden = false;
-      capPill.textContent = isSv ? 'Över 85% bolånetak' : 'Above 85% cap';
+      capPill.textContent = isSv ? 'Över ' + res.capPct + '% bolånetak' : 'Above ' + res.capPct + '% cap';
     } else if (res.nyproduktionExempt) {
       capPill.hidden = false;
       capPill.textContent = isSv ? 'Nyproduktion 5 år' : 'New build 5-yr exempt';
@@ -2135,7 +2194,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const ltvWidth = Math.min(100, Math.max(0, res.ltvPct));
     const ltvFill = el('ltvFill');
     ltvFill.style.width = `${ltvWidth.toFixed(1)}%`;
-    ltvFill.className = 'meter-fill ' + (res.isOverCap85 ? 'is-danger' : res.isOver70 ? 'is-warn' : '');
+    ltvFill.className = 'meter-fill ' + (res.isOverCap ? 'is-danger' : res.isOver70 ? 'is-warn' : '');
     el('ltvReading').textContent = `${formatNumber(res.ltvPct, 1, lang)}% · +${res.ltvRatePct}%`;
 
     const dtiWidth = Number.isFinite(res.dtiRatio) ? Math.min(100, Math.max(0, (res.dtiRatio / 6) * 100)) : 100;
@@ -2215,9 +2274,11 @@ if (typeof module !== 'undefined' && module.exports) {
   function applyPreset(key) {
     const p = PRESETS[key];
     if (!p) return;
+    const prev = { ...state };
     state = {
       ...state,
       activePreset: key,
+      drafts: {},
       propertySek: p.propertySek,
       loanSek: p.loanSek,
       incomeSek: p.incomeSek,
@@ -2229,13 +2290,25 @@ if (typeof module !== 'undefined' && module.exports) {
     saveState(state);
     syncInputsFromState();
     render();
-    showToast(messages[currentLang()].presetApplied);
+    showToast(messages[currentLang()].presetApplied, {onUndo: prev});
   }
 
   function bindInputs() {
     const onMoneyInput = (inputId, fieldKey) => {
       el(inputId).oninput = e => {
-        const ore = calc.parseSekToOre(e.target.value);
+        const raw = e.target.value.trim();
+        const limit = fieldKey === 'extraMonthlySek' ? 1000000 : fieldKey === 'incomeSek' ? 50000000 : 100000000;
+        const valid = (inputId === 'extraAmortInput' && !raw) ||
+          (/^(?:\d+|\d{1,3}(?:[ ,\u00a0\u202f.]\d{3})+)$/.test(raw) && Number(raw.replace(/\D/g, '')) <= limit);
+        state.drafts = { ...state.drafts };
+        if (!valid) {
+          state.drafts[inputId] = raw;
+          saveState(state);
+          render();
+          return;
+        }
+        delete state.drafts[inputId];
+        const ore = calc.parseSekToOre(raw);
         state[fieldKey] = Math.round(ore / 100);
         state.activePreset = '';
         saveState(state);
@@ -2250,7 +2323,16 @@ if (typeof module !== 'undefined' && module.exports) {
     onMoneyInput('extraAmortInput', 'extraMonthlySek');
 
     el('rateInput').oninput = e => {
-      const bps = calc.parseRateToBps(e.target.value);
+      state.drafts = { ...state.drafts };
+      const raw = e.target.value.trim();
+      if (!/^\d+(?:[.,]\d{1,2})?$/.test(raw) || Number(raw.replace(',', '.')) > 25) {
+        state.drafts.rateInput = raw;
+        saveState(state);
+        render();
+        return;
+      }
+      delete state.drafts.rateInput;
+      const bps = calc.parseRateToBps(raw);
       state.ratePct = bps / 100;
       state.activePreset = '';
       saveState(state);
@@ -2258,12 +2340,15 @@ if (typeof module !== 'undefined' && module.exports) {
     };
     el('rateInput').onblur = () => syncInputsFromState();
 
-    el('startMonthInput').onchange = e => {
-      if (/^\d{4}-\d{2}$/.test(e.target.value)) {
-        state.startMonth = e.target.value;
-        saveState(state);
-        render();
-      }
+    el('loanType').onchange = e => {
+      state.loanType = e.target.value;
+      saveState(state);
+      render();
+    };
+    el('startMonthInput').oninput = e => {
+      state.startMonth = e.target.value;
+      saveState(state);
+      render();
     };
 
     el('nyproduktionCheck').onchange = e => {
@@ -2318,6 +2403,7 @@ if (typeof module !== 'undefined' && module.exports) {
       borrowers: state.borrowers,
       nyproduktionExempt: state.nyproduktionExempt,
       extraMonthlyOre: state.extraMonthlySek * 100,
+      loanType: state.loanType,
       startMonth: state.startMonth
     });
     const hash = encodeHash(state);
@@ -2327,11 +2413,12 @@ if (typeof module !== 'undefined' && module.exports) {
     const line = lang === 'sv'
       ? `SE Amorteringskrav: ${res.totalAmortRatePct}% (${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mån) · Netto ${formatSekFromOre(res.monthlyNetOre, lang)}/mån · LTV ${formatNumber(res.ltvPct, 1, lang)}%`
       : `SE Amorteringskrav: ${res.totalAmortRatePct}% (${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mo) · Net ${formatSekFromOre(res.monthlyNetOre, lang)}/mo · LTV ${formatNumber(res.ltvPct, 1, lang)}%`;
-    const summary = url ? `${line} — ${url}` : line;
+    const context = state.startMonth + ' · ' + el('loanType').selectedOptions[0].textContent + ' · ' + res.capPct + '% · ';
+    const summary = context + (url ? `${line} — ${url}` : line);
 
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share(url ? { title: t.appTitle, text: line, url } : { title: t.appTitle, text: line });
+        await navigator.share(url ? { title: t.appTitle, text: context + line, url } : { title: t.appTitle, text: context + line });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;

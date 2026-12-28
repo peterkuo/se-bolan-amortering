@@ -1,19 +1,19 @@
 'use strict';
 
-// (A) Region-locked SE mortgage rules: Finansinspektionen (FFFS 2016:16 / 2018:3) & Skatteverket.
+// (A) Region-locked SE mortgage rules: SFS 2026:226 & Skatteverket.
 const LAW_META = Object.freeze({
   region: 'SE',
   taxYear: '2025-2026',
-  effectiveFrom: '2018-03-01',
+  effectiveFrom: '2026-04-01',
   reviewDue: '2027-01-01',
-  authority: 'Finansinspektionen (FFFS 2016:16 / 2018:3) & Skatteverket',
-  officialUrl: 'https://www.fi.se/en/our-registers/amortisation-requirements/'
+  authority: 'SFS 2026:226 & Skatteverket',
+  officialUrl: 'https://data.riksdagen.se/dokument/sfs-2026-226.html'
 });
 
 const SE_AMORT_RULES = Object.freeze({
   ltvMidPct: 50,
   ltvHighPct: 70,
-  ltvCapPct: 85,
+  purchaseCap: 90, extensionCap: 80, historicCap: 85,
   dtiLimitX100: 450, // 4.50x gross annual income
   taxRateLowPct: 30,
   taxRateHighPct: 21,
@@ -120,9 +120,9 @@ function computeAnnualTaxRefundOre(annualInterestOre, borrowers) {
   };
 }
 
-function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt) {
+function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt, historic) {
   if (loanOre <= 0 || propertyOre <= 0) {
-    return { ltvRatePct: 0, dtiRatePct: 0, totalPct: 0, basePct: 0 };
+    return { ltvRatePct: 0, dtiRatePct: 0, totalPct: 0, basePct: 0, rawLtvRatePct: 0, rawDtiRatePct: 0 };
   }
   // Exact integer cross-multiplication avoids floating-point boundary drift at 50.0% / 70.0% / 4.50x.
   const isOver70 = loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvHighPct;
@@ -132,7 +132,7 @@ function rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt) 
   const isOverDti = grossIncomeOre > 0
     ? (loanOre * 10 > grossIncomeOre * 45)
     : true;
-  const dtiRatePct = isOverDti ? 1 : 0;
+  const dtiRatePct = historic && isOverDti ? 1 : 0;
   const basePct = ltvRatePct + dtiRatePct;
 
   return {
@@ -151,7 +151,8 @@ function simulateMilestones({
   grossIncomeOre,
   extraMonthlyOre,
   nyproduktionExempt,
-  startMonth
+  startMonth,
+  historic
 }) {
   if (loanOre <= 0 || propertyOre <= 0) {
     return {
@@ -174,7 +175,7 @@ function simulateMilestones({
   // Simulate month by month (up to 600 months = 50 years) respecting FI step-down rules.
   for (let m = 1; m <= 600; m++) {
     const exemptNow = nyproduktionExempt && m <= 60;
-    const rates = rateForState(bal, propertyOre, grossIncomeOre, exemptNow);
+    const rates = rateForState(bal, propertyOre, grossIncomeOre, exemptNow, historic);
     // Mandatory amortization is calculated on the original loan base (amorteringsgrundande skuld),
     // while rate steps down when LTV crosses 70% / 50%.
     const mandatoryMonthly = Math.round((loanOre * rates.totalPct) / 1200);
@@ -208,33 +209,49 @@ function calculateAmortization(rawInput = {}) {
   const borrowers = rawInput.borrowers === 2 ? 2 : 1;
   const nyproduktionExempt = Boolean(rawInput.nyproduktionExempt);
   const extraMonthlyOre = Math.max(0, Math.round(rawInput.extraMonthlyOre ?? 0));
-  const startMonth = /^\d{4}-\d{2}$/.test(String(rawInput.startMonth ?? ''))
-    ? rawInput.startMonth
-    : currentUtcYearMonth();
+  const startMonth = rawInput.startMonth ?? currentUtcYearMonth();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth) || startMonth < '2018-03' || startMonth > '2100-12') {
+    return { invalidMonth: true };
+  }
 
   const ltvPct = propertyOre > 0 ? (loanOre / propertyOre) * 100 : 0;
   const downPaymentOre = Math.max(0, propertyOre - loanOre);
   const downPaymentPct = propertyOre > 0 ? (downPaymentOre / propertyOre) * 100 : 0;
   const dtiRatio = grossIncomeOre > 0 ? (loanOre / grossIncomeOre) : (loanOre > 0 ? Infinity : 0);
 
-  const isOverCap85 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvCapPct);
+  const historic = startMonth < LAW_META.effectiveFrom.slice(0,7);
+  const capPct = historic ? SE_AMORT_RULES.historicCap
+    : rawInput.loanType === 'extension' ? SE_AMORT_RULES.extensionCap : SE_AMORT_RULES.purchaseCap;
+  const isOverCap = propertyOre > 0 && loanOre * 100 > propertyOre * capPct;
   const isOver70 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvHighPct);
   const isOver50 = propertyOre > 0 && (loanOre * 100 > propertyOre * SE_AMORT_RULES.ltvMidPct);
-  const isOverDti = loanOre > 0 && (grossIncomeOre > 0 ? (loanOre * 10 > grossIncomeOre * 45) : true);
+  const isOverDti = historic && loanOre > 0 && (grossIncomeOre > 0 ? (loanOre * 10 > grossIncomeOre * 45) : true);
 
-  const rates = rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt);
+  const rates = rateForState(loanOre, propertyOre, grossIncomeOre, nyproduktionExempt, historic);
 
   const monthlyMandatoryAmortOre = Math.round((loanOre * rates.totalPct) / 1200);
-  const annualMandatoryAmortOre = monthlyMandatoryAmortOre * 12;
-  const annualExtraAmortOre = extraMonthlyOre * 12;
-  const monthlyTotalAmortOre = monthlyMandatoryAmortOre + extraMonthlyOre;
+  const extraMonthlyAmortOre = Math.min(extraMonthlyOre, loanOre - monthlyMandatoryAmortOre);
+  const monthlyTotalAmortOre = monthlyMandatoryAmortOre + extraMonthlyAmortOre;
+  let annualMandatoryAmortOre = 0;
+  let annualExtraAmortOre = 0;
+  let interestBasis = 0;
+  let balance = loanOre;
+  // A final partial instalment settles the debt. No later interest or payment accrues.
+  for (let month = 0; month < 12 && balance > 0; month++) {
+    interestBasis += balance;
+    const step = rateForState(balance, propertyOre, grossIncomeOre, nyproduktionExempt, historic);
+    const principal = Math.min(balance, Math.round(loanOre * step.totalPct / 1200));
+    const extra = Math.min(balance - principal, extraMonthlyOre);
+    annualMandatoryAmortOre += principal;
+    annualExtraAmortOre += extra;
+    balance -= principal + extra;
+  }
   const annualTotalAmortOre = annualMandatoryAmortOre + annualExtraAmortOre;
-
-  const annualInterestOre = Math.round((loanOre * interestRateBps) / 10000);
-  const monthlyInterestOre = Math.round(annualInterestOre / 12);
+  const annualInterestOre = Math.round(interestBasis * interestRateBps / 120000);
+  const monthlyInterestOre = Math.round(loanOre * interestRateBps / 120000);
 
   const taxInfo = computeAnnualTaxRefundOre(annualInterestOre, borrowers);
-  const monthlyTaxRefundOre = Math.round(taxInfo.annualTaxRefundOre / 12);
+  const monthlyTaxRefundOre = Math.round(computeAnnualTaxRefundOre(monthlyInterestOre * 12, borrowers).annualTaxRefundOre / 12);
 
   // Exact integer conservation: monthlyNetOre + monthlyTaxRefundOre === monthlyGrossOre
   const monthlyGrossOre = monthlyTotalAmortOre + monthlyInterestOre;
@@ -249,7 +266,8 @@ function calculateAmortization(rawInput = {}) {
     grossIncomeOre,
     extraMonthlyOre,
     nyproduktionExempt,
-    startMonth
+    startMonth,
+    historic
   });
 
   return {
@@ -265,7 +283,7 @@ function calculateAmortization(rawInput = {}) {
     downPaymentPct,
     ltvPct,
     dtiRatio,
-    isOverCap85,
+    isOverCap, capPct, historic,
     isOver70,
     isOver50,
     isOverDti,
@@ -277,7 +295,7 @@ function calculateAmortization(rawInput = {}) {
     rawDtiRatePct: rates.rawDtiRatePct,
     monthlyMandatoryAmortOre,
     annualMandatoryAmortOre,
-    extraMonthlyAmortOre: extraMonthlyOre,
+    extraMonthlyAmortOre,
     annualExtraAmortOre,
     monthlyTotalAmortOre,
     annualTotalAmortOre,

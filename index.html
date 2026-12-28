@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Sweden mortgage amortization calculator (Amorteringskrav: 1% >50% LTV, 2% >70% LTV, +1% >4.5x income) with 30%/21% interest tax relief (Ränteavdrag). 100% local & offline.">
+  <meta name="description" content="Sweden mortgage amortization calculator (Amorteringskrav: 1% >50% LTV, 2% >70% LTV, purchase 90%, top-up 80%) with 30%/21% interest tax relief (Ränteavdrag). 100% local & offline.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SE Amorteringskrav Calc">
   <meta property="og:description" content="Calculate Swedish Finansinspektionen mortgage amortization (1%/2%/+1%) and 30%/21% Skatteverket interest deduction offline.">
@@ -57,10 +57,11 @@
       <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">2. Breakdown &amp; Plan</button>
     </nav>
 
+    <p id="entryError" role="alert" hidden></p>
     <div class="mobile-kpi-strip" aria-live="polite">
       <div class="strip-cell">
         <span class="strip-label" data-text="stripAmortLabel">Amortization</span>
-        <strong id="stripAmort" class="tabular" dir="ltr">3% · 7,000 kr</strong>
+        <strong id="stripAmort" class="tabular" dir="ltr">2% · 4,667 kr</strong>
       </div>
       <div class="strip-cell">
         <span class="strip-label" data-text="stripNetLabel">Net cost / mo</span>
@@ -85,6 +86,16 @@
           </div>
 
           <div class="fields-grid">
+            <label class="field">
+              <span class="field-label" data-text="loanPurpose">Loan purpose</span>
+              <select id="loanType"><option value="purchase" data-text="newPurchase">Purchase</option><option value="extension" data-text="extension">Top-up</option></select>
+            </label>
+            <label class="field">
+                  <span class="field-label" data-text="labelStartMonth">Start month (projection)</span>
+                  <div class="input-box">
+                    <input id="startMonthInput" min="2018-03" max="2100-12" required type="month" size="1" dir="ltr">
+                  </div>
+                </label>
             <label class="field">
               <span class="field-label" data-text="labelProperty">Property value (SEK)</span>
               <div class="input-box">
@@ -136,7 +147,7 @@
 
               <label class="check-row">
                 <input id="nyproduktionCheck" type="checkbox">
-                <span data-text="nyproduktionLabel">New build (5-yr amortization exemption, FFFS 2016:16 11 §)</span>
+                <span data-text="nyproduktionLabel">New build (5-yr amortization exemption, SFS 2026:226 §10)</span>
               </label>
 
               <div class="fields-grid">
@@ -147,12 +158,7 @@
                     <span class="unit">kr</span>
                   </div>
                 </label>
-                <label class="field">
-                  <span class="field-label" data-text="labelStartMonth">Start month (projection)</span>
-                  <div class="input-box">
-                    <input id="startMonthInput" type="month" size="1" dir="ltr">
-                  </div>
-                </label>
+
               </div>
             </div>
           </details>
@@ -180,7 +186,7 @@
           <div class="verdict-hero">
             <div class="hero-metric">
               <span class="hero-sub" data-text="verdictRateLabel">Mandatory amortization</span>
-              <strong id="heroAmortRate" class="hero-val tabular" dir="ltr">3% / yr</strong>
+              <strong id="heroAmortRate" class="hero-val tabular" dir="ltr">2% / yr</strong>
               <small id="heroRateFormula" class="hero-formula tabular" dir="ltr"></small>
             </div>
             <div class="hero-metric hero-metric-right">
@@ -209,7 +215,7 @@
         </div>
 
         <div class="card meters-card">
-          <h2 class="card-title" data-text="metersTitle">Thresholds (FFFS 2016:16 &amp; 2018:3)</h2>
+          <h2 class="card-title" data-text="metersTitle">Thresholds (SFS 2026:226)</h2>
           <div class="meter-block">
             <div class="meter-head">
               <span data-text="ltvLabel">Loan-to-Value (LTV)</span>
@@ -219,20 +225,20 @@
               <div id="ltvFill" class="meter-fill"></div>
               <span class="tick" style="left:50%"></span>
               <span class="tick" style="left:70%"></span>
-              <span class="tick tick-cap" style="left:85%"></span>
+              <span class="tick tick-cap" style="left:90%"></span>
             </div>
             <div class="meter-scale tabular" dir="ltr">
               <span>0%</span>
               <span style="left:50%">50%</span>
               <span style="left:70%">70%</span>
-              <span style="left:85%">85%</span>
+              <span id="capLabel" style="left:90%">90%</span>
             </div>
           </div>
 
           <div class="meter-block">
             <div class="meter-head">
               <span data-text="dtiLabel">Debt-to-Income (DTI)</span>
-              <strong id="dtiReading" class="tabular" dir="ltr">4.67× · +1%</strong>
+              <strong id="dtiReading" class="tabular" dir="ltr">4.67× · +0%</strong>
             </div>
             <div class="meter-track" aria-hidden="true">
               <div id="dtiFill" class="meter-fill"></div>
@@ -240,7 +246,7 @@
             </div>
             <div class="meter-scale tabular" dir="ltr">
               <span>0×</span>
-              <span style="left:75%">4.5× (+1%)</span>
+              <span style="left:75%">4.5×</span>
               <span>6×</span>
             </div>
           </div>
@@ -295,7 +301,7 @@
           </div>
         </div>
 
-        <p class="disclaimer" data-text="disclaimer">For local calculation and reference only · Not formal legal, tax, or financial advice · 2025–2026 rules: Finansinspektionen (FFFS 2016:16, FFFS 2018:3) &amp; Skatteverket.</p>
+        <p class="disclaimer" data-text="disclaimer">For local calculation and reference only · Not formal legal, tax, or financial advice · SFS 2026:226 &amp; Skatteverket.</p>
       </section>
     </div>
   </main>

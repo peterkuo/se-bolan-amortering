@@ -1,12 +1,14 @@
 # SE Amorteringskrav Calc
 
-An offline-first Swedish mortgage amortization and interest tax relief calculator built for [Finansinspektionen](https://www.fi.se/en/our-registers/amortisation-requirements/) (*Amorteringskrav*, FFFS 2016:16 / FFFS 2018:3) and Skatteverket (*Ränteavdrag*) rules. 100% local in your browser — no accounts, no tracking of inputs, and works offline as a single HTML file.
+[Open the app](https://peterkuo.github.io/se-bolan-amortering/)
+
+Offline Swedish mortgage calculator. [Act 2026:226](https://data.riksdagen.se/dokument/sfs-2026-226.html).
 
 ## Features
 
-- **Mandatory Amortization Rules (FFFS 2016:16 & FFFS 2018:3)**:
-  - **Loan-to-Value (LTV / *Belåningsgrad*)**: `1%/yr` when `> 50%` up to `70%`, `2%/yr` when `> 70%`, and a warning badge when exceeding Sweden's `85%` mortgage cap (*bolånetak*).
-  - **Debt-to-Income (DTI / *Skuldkvot*)**: `+1%/yr` extra amortization when total mortgage exceeds `4.5×` gross annual household income (up to `3%/yr` total).
+- **Mandatory Amortization Rules (SFS 2026:226)**:
+  - **Loan-to-Value (LTV / *Belåningsgrad*)**: `1%/yr` when `> 50%` up to `70%`, `2%/yr` when `> 70%`, and a warning badge when exceeding the applicable cap (purchase 90%, top-up 80% from April 2026) (*bolånetak*).
+  - From 1 April 2026 the extra 1% above 4.5× income no longer applies to new borrowing. Existing terms require agreement with the bank. Use an earlier month for the 2018–March 2026 model (85% cap).
   - **Exemptions & Extra Payments**: Collapsed section for 5-year *nyproduktion* (new build) exemption, voluntary extra monthly amortization, and UTC-safe milestone date projection (`Date.UTC`).
 - **Interest Tax Relief (*Ränteavdrag*)**:
   - Computes `30%` tax reduction on annual mortgage interest up to `100,000 SEK` per borrower (`200,000 SEK` for 2 borrowers), and `21%` above that threshold, using exact integer *öre* arithmetic with zero rounding drift.
@@ -15,7 +17,7 @@ An offline-first Swedish mortgage amortization and interest tax relief calculato
 
 ## Disclaimer
 
-For local calculation and reference only — not formal legal, tax, or financial advice. Based on 2025–2026 rules from Finansinspektionen (FFFS 2016:16, FFFS 2018:3) and Skatteverket.
+For local calculation and reference only — not formal legal, tax, or financial advice. The first month and the first year use outstanding principal. Tax relief assumes sufficient tax capacity and no other capital income.
 
 ## Page views
 

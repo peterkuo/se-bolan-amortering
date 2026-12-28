@@ -49,6 +49,7 @@
       borrowers: PRESETS.brf.borrowers,
       nyproduktionExempt: false,
       extraMonthlySek: 0,
+      loanType: 'purchase',
       startMonth: calc.currentUtcYearMonth()
     };
   }
@@ -75,7 +76,9 @@
       borrowers: raw.borrowers === 2 ? 2 : 1,
       nyproduktionExempt: Boolean(raw.nyproduktionExempt),
       extraMonthlySek: extra ?? 0,
-      startMonth: /^\d{4}-\d{2}$/.test(String(raw.startMonth ?? '')) ? raw.startMonth : base.startMonth
+      loanType: raw.loanType === 'extension' ? 'extension' : 'purchase',
+      drafts: raw.drafts && typeof raw.drafts === 'object' ? raw.drafts : {},
+      startMonth: raw.startMonth ?? base.startMonth
     };
   }
 
@@ -92,7 +95,8 @@
       borrowers: Number(sp.get('b')) === 2 ? 2 : 1,
       nyproduktionExempt: sp.get('ny') === '1',
       extraMonthlySek: sp.get('e') || 0,
-      startMonth: sp.get('m') || calc.currentUtcYearMonth()
+      loanType: sp.get('purpose'),
+      startMonth: sp.get('m') ?? calc.currentUtcYearMonth()
     });
   }
 
@@ -106,6 +110,7 @@
     });
     if (st.nyproduktionExempt) sp.set('ny', '1');
     if (st.extraMonthlySek > 0) sp.set('e', String(st.extraMonthlySek));
+    sp.set('purpose', st.loanType);
     if (st.startMonth) sp.set('m', st.startMonth);
     return '#' + sp.toString();
   }
@@ -223,7 +228,11 @@
     el('incomeInput').value = formatInputInt(state.incomeSek, lang);
     el('rateInput').value = formatRateInput(state.ratePct, lang);
     el('extraAmortInput').value = state.extraMonthlySek ? formatInputInt(state.extraMonthlySek, lang) : '';
-    el('startMonthInput').value = state.startMonth || calc.currentUtcYearMonth();
+    el('loanType').value = state.loanType;
+    el('startMonthInput').value = state.startMonth;
+    for (const id of ['propertyInput','loanInput','incomeInput','rateInput','extraAmortInput']) {
+      if (Object.hasOwn(state.drafts || {}, id)) el(id).value = state.drafts[id];
+    }
     el('nyproduktionCheck').checked = Boolean(state.nyproduktionExempt);
     el('borrower1Btn').classList.toggle('is-selected', state.borrowers === 1);
     el('borrower2Btn').classList.toggle('is-selected', state.borrowers === 2);
@@ -246,6 +255,7 @@
       borrowers: state.borrowers,
       nyproduktionExempt: state.nyproduktionExempt,
       extraMonthlyOre: state.extraMonthlySek * 100,
+      loanType: state.loanType,
       startMonth: state.startMonth
     });
 
@@ -253,6 +263,19 @@
     const overdue = calc.isLawReviewOverdue(calc.LAW_META, new Date());
     el('lawReviewBanner').hidden = !overdue;
 
+    const fields = ['propertyInput','loanInput','incomeInput','rateInput','extraAmortInput'];
+    for (const id of fields) el(id).setAttribute('aria-invalid', String(Object.hasOwn(state.drafts || {}, id) || (id === 'propertyInput' && !state.propertySek)));
+    el('startMonthInput').setAttribute('aria-invalid', String(!!res.invalidMonth));
+    const invalid = Boolean(res.invalidMonth || !state.propertySek || Object.keys(state.drafts || {}).length);
+    document.body.classList.toggle('missing-input', invalid);
+    for (const id of ['printBtn','shareBtn','mobileShareBtn','tabResults','mobileToResultsBtn']) el(id).disabled = invalid;
+    el('entryError').hidden = !invalid;
+    if (invalid) {
+      el('entryError').textContent = res.invalidMonth
+        ? (isSv ? 'Välj lånemånad' : 'Select a loan month') + ' · 2018-03 – 2100-12'
+        : (isSv ? 'Kontrollera markerade värden. Bostadsvärde måste vara positivt.' : 'Check highlighted fields. Property value must be positive.');
+      return;
+    }
     // Input hints
     const propHint = el('propertyHint');
     propHint.textContent = state.propertySek > 0
@@ -263,11 +286,14 @@
 
     const loanHint = el('loanHint');
     loanHint.className = 'field-hint tabular';
-    if (res.isOverCap85) {
+    el('capLabel').textContent = res.capPct + '%';
+    el('capLabel').style.left = res.capPct + '%';
+    document.querySelector('.tick-cap').style.left = res.capPct + '%';
+    if (res.isOverCap) {
       loanHint.classList.add('is-danger');
       loanHint.textContent = isSv
-        ? `Belåningsgrad ${formatNumber(res.ltvPct, 1, lang)}% överstiger bolånetak (85%)`
-        : `LTV ${formatNumber(res.ltvPct, 1, lang)}% exceeds Sweden's 85% mortgage cap`;
+        ? `Belåningsgrad ${formatNumber(res.ltvPct, 1, lang)}% överstiger bolånetak (${res.capPct}%)`
+        : `LTV ${formatNumber(res.ltvPct, 1, lang)}% exceeds Sweden's ${res.capPct}% mortgage cap`;
     } else {
       loanHint.textContent = isSv
         ? `Belåningsgrad: ${formatNumber(res.ltvPct, 1, lang)}% · Krav: +${res.rawLtvRatePct}%`
@@ -277,7 +303,9 @@
     const incHint = el('incomeHint');
     incHint.className = 'field-hint tabular';
     const dtiText = Number.isFinite(res.dtiRatio) ? `${formatNumber(res.dtiRatio, 2, lang)}×` : '∞';
-    if (res.isOverDti && res.loanOre > 0) {
+    if (!res.historic) {
+      incHint.textContent = (isSv ? 'Skuldkvot ' : 'DTI ') + dtiText + (isSv ? ' · Inget tillägg' : ' · No surcharge');
+    } else if (res.isOverDti && res.loanOre > 0) {
       incHint.classList.add('is-warn');
       incHint.textContent = isSv
         ? `Skuldkvot ${dtiText} (> 4,5×) → +1% skärpt krav`
@@ -315,12 +343,12 @@
     el('stripNet').textContent = formatSekFromOre(res.monthlyNetOre, lang);
     const stripBadge = el('stripBadge');
     stripBadge.textContent = `${formatNumber(res.ltvPct, 1, lang)}% · ${dtiText}`;
-    stripBadge.className = 'status-pill tabular ' + (res.totalAmortRatePct >= 3 || res.isOverCap85 ? 'is-danger' : res.totalAmortRatePct === 2 ? 'is-warn' : 'is-ok');
+    stripBadge.className = 'status-pill tabular ' + (res.totalAmortRatePct >= 3 || res.isOverCap ? 'is-danger' : res.totalAmortRatePct === 2 ? 'is-warn' : 'is-ok');
 
     const capPill = el('capWarningPill');
-    if (res.isOverCap85) {
+    if (res.isOverCap) {
       capPill.hidden = false;
-      capPill.textContent = isSv ? 'Över 85% bolånetak' : 'Above 85% cap';
+      capPill.textContent = isSv ? 'Över ' + res.capPct + '% bolånetak' : 'Above ' + res.capPct + '% cap';
     } else if (res.nyproduktionExempt) {
       capPill.hidden = false;
       capPill.textContent = isSv ? 'Nyproduktion 5 år' : 'New build 5-yr exempt';
@@ -332,7 +360,7 @@
     const ltvWidth = Math.min(100, Math.max(0, res.ltvPct));
     const ltvFill = el('ltvFill');
     ltvFill.style.width = `${ltvWidth.toFixed(1)}%`;
-    ltvFill.className = 'meter-fill ' + (res.isOverCap85 ? 'is-danger' : res.isOver70 ? 'is-warn' : '');
+    ltvFill.className = 'meter-fill ' + (res.isOverCap ? 'is-danger' : res.isOver70 ? 'is-warn' : '');
     el('ltvReading').textContent = `${formatNumber(res.ltvPct, 1, lang)}% · +${res.ltvRatePct}%`;
 
     const dtiWidth = Number.isFinite(res.dtiRatio) ? Math.min(100, Math.max(0, (res.dtiRatio / 6) * 100)) : 100;
@@ -412,9 +440,11 @@
   function applyPreset(key) {
     const p = PRESETS[key];
     if (!p) return;
+    const prev = { ...state };
     state = {
       ...state,
       activePreset: key,
+      drafts: {},
       propertySek: p.propertySek,
       loanSek: p.loanSek,
       incomeSek: p.incomeSek,
@@ -426,13 +456,25 @@
     saveState(state);
     syncInputsFromState();
     render();
-    showToast(messages[currentLang()].presetApplied);
+    showToast(messages[currentLang()].presetApplied, {onUndo: prev});
   }
 
   function bindInputs() {
     const onMoneyInput = (inputId, fieldKey) => {
       el(inputId).oninput = e => {
-        const ore = calc.parseSekToOre(e.target.value);
+        const raw = e.target.value.trim();
+        const limit = fieldKey === 'extraMonthlySek' ? 1000000 : fieldKey === 'incomeSek' ? 50000000 : 100000000;
+        const valid = (inputId === 'extraAmortInput' && !raw) ||
+          (/^(?:\d+|\d{1,3}(?:[ ,\u00a0\u202f.]\d{3})+)$/.test(raw) && Number(raw.replace(/\D/g, '')) <= limit);
+        state.drafts = { ...state.drafts };
+        if (!valid) {
+          state.drafts[inputId] = raw;
+          saveState(state);
+          render();
+          return;
+        }
+        delete state.drafts[inputId];
+        const ore = calc.parseSekToOre(raw);
         state[fieldKey] = Math.round(ore / 100);
         state.activePreset = '';
         saveState(state);
@@ -447,7 +489,16 @@
     onMoneyInput('extraAmortInput', 'extraMonthlySek');
 
     el('rateInput').oninput = e => {
-      const bps = calc.parseRateToBps(e.target.value);
+      state.drafts = { ...state.drafts };
+      const raw = e.target.value.trim();
+      if (!/^\d+(?:[.,]\d{1,2})?$/.test(raw) || Number(raw.replace(',', '.')) > 25) {
+        state.drafts.rateInput = raw;
+        saveState(state);
+        render();
+        return;
+      }
+      delete state.drafts.rateInput;
+      const bps = calc.parseRateToBps(raw);
       state.ratePct = bps / 100;
       state.activePreset = '';
       saveState(state);
@@ -455,12 +506,15 @@
     };
     el('rateInput').onblur = () => syncInputsFromState();
 
-    el('startMonthInput').onchange = e => {
-      if (/^\d{4}-\d{2}$/.test(e.target.value)) {
-        state.startMonth = e.target.value;
-        saveState(state);
-        render();
-      }
+    el('loanType').onchange = e => {
+      state.loanType = e.target.value;
+      saveState(state);
+      render();
+    };
+    el('startMonthInput').oninput = e => {
+      state.startMonth = e.target.value;
+      saveState(state);
+      render();
     };
 
     el('nyproduktionCheck').onchange = e => {
@@ -515,6 +569,7 @@
       borrowers: state.borrowers,
       nyproduktionExempt: state.nyproduktionExempt,
       extraMonthlyOre: state.extraMonthlySek * 100,
+      loanType: state.loanType,
       startMonth: state.startMonth
     });
     const hash = encodeHash(state);
@@ -524,11 +579,12 @@
     const line = lang === 'sv'
       ? `SE Amorteringskrav: ${res.totalAmortRatePct}% (${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mån) · Netto ${formatSekFromOre(res.monthlyNetOre, lang)}/mån · LTV ${formatNumber(res.ltvPct, 1, lang)}%`
       : `SE Amorteringskrav: ${res.totalAmortRatePct}% (${formatSekFromOre(res.monthlyMandatoryAmortOre, lang)}/mo) · Net ${formatSekFromOre(res.monthlyNetOre, lang)}/mo · LTV ${formatNumber(res.ltvPct, 1, lang)}%`;
-    const summary = url ? `${line} — ${url}` : line;
+    const context = state.startMonth + ' · ' + el('loanType').selectedOptions[0].textContent + ' · ' + res.capPct + '% · ';
+    const summary = context + (url ? `${line} — ${url}` : line);
 
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share(url ? { title: t.appTitle, text: line, url } : { title: t.appTitle, text: line });
+        await navigator.share(url ? { title: t.appTitle, text: context + line, url } : { title: t.appTitle, text: context + line });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
