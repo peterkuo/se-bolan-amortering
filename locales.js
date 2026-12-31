@@ -95,7 +95,8 @@ const messages = {
     "guideAuthority": "Lag (2026:226) · Sveriges riksdag",
     "printTitle": "Svensk Bolånekalkyl — Amorteringskrav & Ränteavdrag",
     "fatalMessage": "Ett oväntat fel uppstod. Dina siffror stannar lokalt.",
-    "fatalRecover": "Återställ sparade inställningar"
+    "fatalRecover": "Återställ sparade inställningar",
+    "shareApp": "Dela den här appen"
   },
   "en": {
     "name": "English",
@@ -190,7 +191,8 @@ const messages = {
     "guideAuthority": "Swedish Parliament · Act 2026:226",
     "printTitle": "Swedish Mortgage Calculation — Amortization & Tax Relief",
     "fatalMessage": "An unexpected error occurred. Your numbers stay local.",
-    "fatalRecover": "Reset saved settings"
+    "fatalRecover": "Reset saved settings",
+    "shareApp": "Share this app"
   }
 };
 
